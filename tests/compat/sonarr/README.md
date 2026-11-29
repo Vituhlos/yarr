@@ -1,0 +1,17 @@
+# Sonarr compatibility test
+
+`compat.py` starts the official Sonarr 4 and Sonarr 5 builds (pinned by checksum) with empty data, a private
+qBittorrent with DHT off, and drives them through the `yarr` binary: version selection, parameterless reads,
+tag and series writes, queue removal semantics in both API generations, series deletion and confirmation of
+destructive calls over MCP.
+
+```bash
+cargo build --bin yarr
+python3 tests/compat/sonarr/compat.py target/debug/yarr   # Linux x64 with qbittorrent-nox
+```
+
+It needs outbound access for the Sonarr downloads and series metadata. Run it only on a throw-away machine
+such as a CI runner; it uses fixed local ports and deletes what it creates.
+
+To move to a newer Sonarr 5 pre-release: vendor its `src/Sonarr.Api.V5/openapi.json` as
+`specs/sonarr_v5.openapi.json`, run `cargo xtask gen-openapi`, and update the URL and checksum in `compat.py`.
