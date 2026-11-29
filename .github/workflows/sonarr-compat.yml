@@ -1,0 +1,35 @@
+# Runs yarr against throw-away Sonarr 4 and 5 instances on the runner. No access
+# to any real installation; see tests/compat/sonarr/README.md.
+name: Sonarr compatibility
+
+on:
+  push:
+    branches: [custom]
+    paths: [.github/workflows/sonarr-compat.yml, "tests/compat/sonarr/**", "specs/sonarr*", "src/**", Cargo.lock]
+  pull_request:
+    paths: [.github/workflows/sonarr-compat.yml, "tests/compat/sonarr/**", "specs/sonarr*", "src/**", Cargo.lock]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compat:
+    name: Sonarr 4 and 5
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - name: Install the toolchain pinned in rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-compat-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Install qBittorrent
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq qbittorrent-nox
+      - run: cargo build --locked --bin yarr
+      - run: python3 tests/compat/sonarr/compat.py target/debug/yarr

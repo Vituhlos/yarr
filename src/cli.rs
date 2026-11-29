@@ -89,6 +89,7 @@ pub async fn run(cmd: Command, cfg: &YarrConfig) -> Result<()> {
     if let Ok(dir) = crate::config::resolve_data_dir() {
         service = service.with_data_dir(dir);
     }
+    let service = service.detect_api_versions().await;
 
     let result = match &cmd {
         Command::Status { service: name } => service.service_status(name).await?,

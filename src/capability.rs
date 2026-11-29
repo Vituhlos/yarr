@@ -108,7 +108,7 @@ impl ServiceKind {
                 api_prefix: "/api/v3",
                 auth_style: AuthStyle::ApiKeyHeader,
                 resource_noun: Some("series"),
-                path_allowlist: &["/api/v3"],
+                path_allowlist: &["/api/v3", "/api/v5"],
                 has_metadata_profiles: false,
             },
             Self::Radarr => KindDescriptor {

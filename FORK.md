@@ -13,6 +13,7 @@ Base: upstream commit `15a599b` (2.2.2 line). Each change is its own commit.
 | `/Plugins` allowed for Jellyfin | read and edit plugin configuration |
 | `YARR_MCP_SESSIONS` (opt-in) | lets clients without 2026-07-28 support confirm destructive calls |
 | Confirmation for destructive `GET`/`POST`/`PUT` calls | every `DELETE` already asks; see `src/safety.rs` |
+| Experimental Sonarr API v5 (`YARR_<NAME>_API_VERSION`, default v3) | tested against real Sonarr 4 and 5, see `tests/compat/sonarr/` |
 | Upstream dependency security fix cherry-picked | clears the advisories open on the base commit |
 | Seerr 3.5.2 operations for the `overseerr` service | the base tables described the old Overseerr API |
 | `.github/workflows/fork.yml`, `.github/fork-smoke.sh`, this file | fork CI and image |

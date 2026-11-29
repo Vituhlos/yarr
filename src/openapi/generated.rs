@@ -9,3 +9,4 @@ pub mod plex;
 pub mod prowlarr;
 pub mod radarr;
 pub mod sonarr;
+pub mod sonarr_v5;
