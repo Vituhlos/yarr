@@ -56,6 +56,12 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           ref: ${{ inputs.ref || github.sha }}
+      # The RUSTSEC-2026-0620 exception in deny.toml holds only for stable builds (issue 14).
+      - name: Precondition of the curve25519-dalek exception
+        run: |
+          grep -qE '^channel = "[0-9]+[.][0-9]+([.][0-9]+)?"' rust-toolchain.toml
+          grep -qE '^FROM rust:[0-9]+[.][0-9]+([.][0-9]+)?-' config/Dockerfile
+          ! grep -rs 'curve25519_dalek_backend' config/Dockerfile .cargo Justfile
       - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2
 
   image:
