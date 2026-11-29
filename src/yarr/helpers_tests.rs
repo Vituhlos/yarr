@@ -358,3 +358,14 @@ fn build_operation_url_substitutes_in_segment_placeholders() {
         "a%2Fb.json"
     );
 }
+
+#[test]
+fn jellyfin_plugins_path_is_allowed() {
+    assert!(
+        build_url(
+            &svc(ServiceKind::Jellyfin),
+            "/Plugins/a0a2a7b2747a41138b39757a9d267c79/Configuration"
+        )
+        .is_ok()
+    );
+}

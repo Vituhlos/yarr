@@ -172,7 +172,7 @@ impl ServiceKind {
                 api_prefix: "",
                 auth_style: AuthStyle::JellyfinToken,
                 resource_noun: None,
-                path_allowlist: &["/System", "/Items", "/Users", "/Library", "/Sessions"],
+                path_allowlist: &["/System", "/Items", "/Users", "/Library", "/Sessions", "/Plugins"],
                 has_metadata_profiles: false,
             },
             Self::Tracearr => KindDescriptor {
