@@ -36,6 +36,14 @@ SONARR_PORT, QBIT_PORT, MCP_PORT = 18989, 18080, 18070
 API_KEY = "0123456789abcdef0123456789abcdef"
 SHOW_TVDB_ID = 121361
 RELEASE = "Game.of.Thrones.S01E{:02d}.720p.HDTV.x264-COMPAT"
+# Reads that take no required parameter in the spec but that Sonarr rejects without one (the
+# filesystem, series and episode ones are called again with parameters below) or that redirect.
+NEEDS_PARAMETERS = {
+    "get_episode", "get_episodefile", "get_filesystem_mediafiles", "get_filesystem_type", "get_history_series",
+    "get_logout", "get_manualimport", "get_rename", "get_series_lookup",
+    # v5 only
+    "get_history_episode", "get_history_season", "get_login_sso", "get_rename_bulk",
+}
 failures = []
 
 
@@ -199,7 +207,7 @@ def read_sweep(yarr):
     print(f"read sweep: {len(plain) - len(broken)}/{len(plain)} parameterless reads succeeded")
     for name, why in broken.items():
         print(f"     {name}: {why}")
-    print("SWEEP_FAILED " + json.dumps(sorted(broken)))
+    check("no unexpected read failures", not set(broken) - NEEDS_PARAMETERS, sorted(set(broken) - NEEDS_PARAMETERS))
 
 
 def tags(yarr):
@@ -231,12 +239,38 @@ def add_series(yarr, root):
         "seasonFolder": True,
         "addOptions": {"searchForMissingEpisodes": False},
     }
+    if "seasonTypes" in found[0]:  # required by v5, although its spec does not say so
+        offered = [item.get("type") for item in found[0]["seasonTypes"] or []]
+        body["seasonType"] = found[0].get("seasonType") or (offered[0] if offered else "official")
     series = yarr.must("post_series", body=body)
     if not series:
         return None
     episodes = wait_for("episodes", lambda: yarr.op("get_episode", seriesId=series["id"])[1] or None, 120)
     check("series metadata was loaded", isinstance(episodes, list) and len(episodes) > 0, episodes)
     return series
+
+
+def reads_with_parameters(yarr, api, series, root):
+    sid, media = series["id"], str(root / "media")
+    episodes = yarr.must("get_episode", seriesId=sid) or [{}]
+    calls = [
+        ("get_episodefile", {"seriesId": sid}),
+        ("get_history_series", {"seriesId": sid}),
+        ("get_rename", {"seriesId": sid}),
+        ("get_filesystem_mediafiles", {"path": media}),
+        ("get_filesystem_type", {"path": media}),
+        ("get_manualimport", {"folder": media}),
+        ("get_series_by_id", {"id": sid}),
+        ("get_episode_by_id", {"id": episodes[0].get("id")}),
+    ]
+    if api == "v5":
+        calls += [
+            ("get_history_episode", {"episodeId": episodes[0].get("id")}),
+            ("get_history_season", {"seriesId": sid, "seasonNumber": 1}),
+            ("get_rename_bulk", {"seriesIds": [sid]}),
+        ]
+    for name, args in calls:
+        yarr.must(name, **args)
 
 
 def add_download_client(yarr):
@@ -416,6 +450,8 @@ def scenario(binary, cache, major, setting, api):
         read_sweep(yarr)
         tags(yarr)
         series = add_series(yarr, root)
+        if series:
+            reads_with_parameters(yarr, api, series, root)
         if add_download_client(yarr):
             if api == "v5":
                 queue_v5(yarr, series is not None)

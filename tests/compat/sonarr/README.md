@@ -15,3 +15,13 @@ such as a CI runner; it uses fixed local ports and deletes what it creates.
 
 To move to a newer Sonarr 5 pre-release: vendor its `src/Sonarr.Api.V5/openapi.json` as
 `specs/sonarr_v5.openapi.json`, run `cargo xtask gen-openapi`, and update the URL and checksum in `compat.py`.
+
+## Behaviour that differs between the generations
+
+Confirmed against the real servers, beyond what the specs show:
+
+- Queue removal in v5 requires `removalMethod` and `blocklistMethod`; v3 parameters are refused with HTTP 400,
+  nothing is removed. In v3, also on Sonarr 5, `removeFromClient` still defaults to `true`.
+- Adding a series in v5 requires `seasonType` (one of the looked-up `seasonTypes`), which the spec does not mark
+  as required.
+
