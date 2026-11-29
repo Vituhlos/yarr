@@ -31,7 +31,7 @@ use crate::{
 
 use crate::server::{AppState, AuthPolicy};
 
-use super::{elicit, prompts, schemas::tool_definitions, tools::execute_tool};
+use super::{elicit, prompts, schemas::tool_definitions, tools::{execute_tool, is_destructive_tool_call}};
 
 // ── server ────────────────────────────────────────────────────────────────────
 
@@ -126,15 +126,12 @@ impl ServerHandler for YarrRmcpServer {
         // dispatches, ask the connected client to confirm via elicitation. The
         // tool name IS the service name (the MCP tool is service-named; `action`
         // is a parameter). `action_is_destructive` only recognizes literal
-        // destructive action names — it has no notion of `op`'s underlying HTTP
-        // method — so a generated DELETE op dispatched via `action=op` (reachable
-        // directly here in `flat` tool mode; in `codemode` mode `op` is only ever
-        // called from inside a script, which never reaches `call_tool` at all —
-        // see `codemode_dispatch`) is checked separately by
-        // `is_destructive_op_call`; raw `api_*` calls by `is_destructive_passthrough`.
+        // destructive action names, so generated operations and raw `api_*` calls
+        // (reachable directly here in `flat` tool mode; in `codemode` mode they come
+        // from scripts, which the Code Mode guard gates) are classified from the
+        // parsed action by `is_destructive_tool_call`.
         if (crate::actions::action_is_destructive(&action)
-            || (action == "op" && is_destructive_op_call(&self.state, &tool_name, &arguments))
-            || is_destructive_passthrough(&self.state, &tool_name, &action, &arguments))
+            || is_destructive_tool_call(&self.state, &tool_name, &arguments))
             && elicit::gate_destructive(&peer, &action, &tool_name).await
                 == elicit::DeleteGate::Declined
         {

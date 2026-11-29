@@ -124,7 +124,7 @@ impl CodeModeCallGuard for McpCodeModeGuard {
                 ));
             }
 
-            let (destructive, service_name) = destructive_inner_call(&self.state, action);
+            let (destructive, service_name) = destructive_call(&self.state, action);
             if !destructive {
                 return Ok(());
             }
@@ -147,7 +147,18 @@ impl CodeModeCallGuard for McpCodeModeGuard {
     }
 }
 
-fn destructive_inner_call<'a>(state: &AppState, action: &'a YarrAction) -> (bool, &'a str) {
+/// Whether a direct tool call needs confirmation. It classifies the parsed action, the
+/// one that gets dispatched: the parser trims strings, so the raw arguments can name a
+/// different operation or path. Code Mode scripts are gated call by call by the guard.
+pub(super) fn is_destructive_tool_call(state: &AppState, tool_name: &str, args: &Value) -> bool {
+    if tool_name == YARR_TOOL_NAME {
+        return false;
+    }
+    YarrAction::from_mcp_args(&inject_service(args.clone(), tool_name))
+        .is_ok_and(|action| destructive_call(state, &action).0)
+}
+
+fn destructive_call<'a>(state: &AppState, action: &'a YarrAction) -> (bool, &'a str) {
     let service = match action {
         YarrAction::ServiceStatus { service }
         | YarrAction::ApiGet { service, .. }

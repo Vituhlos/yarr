@@ -84,42 +84,6 @@ pub(super) fn tool_result_from_json(value: Value) -> Result<CallToolResult, Erro
     Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
 }
 
-/// Whether `arguments` dispatches a generated DELETE operation via the `op`
-/// action (e.g. `{"action": "op", "op": "delete_series_by_id"}` against the
-/// `sonarr` tool in `flat` mode). `action_is_destructive` has no notion of
-/// `op`'s underlying HTTP method, so this is checked separately — otherwise a
-/// generated DELETE op would dispatch through `call_tool` with no elicitation
-/// prompt at all.
-pub(super) fn is_destructive_op_call(state: &AppState, tool_name: &str, arguments: &Value) -> bool {
-    let Some(op_name) = arguments.get("op").and_then(Value::as_str) else {
-        return false;
-    };
-    let Ok(Some(kind)) = state.service.kind_of(tool_name) else {
-        return false;
-    };
-    let body = arguments.get("args").and_then(|args| args.get("body"));
-    crate::safety::op_is_destructive(kind, op_name, body)
-}
-
-/// The same check for a raw `api_*` passthrough, so it cannot be used to send a
-/// destructive request without the prompt (`api_delete` is destructive by name).
-pub(super) fn is_destructive_passthrough(
-    state: &AppState,
-    tool_name: &str,
-    action: &str,
-    arguments: &Value,
-) -> bool {
-    let Ok(Some(kind)) = state.service.kind_of(tool_name) else {
-        return false;
-    };
-    crate::safety::passthrough_is_destructive(
-        kind,
-        action,
-        arguments.get("path").and_then(Value::as_str),
-        arguments.get("body"),
-    )
-}
-
 /// Result returned when a destructive action is declined at the elicitation
 /// prompt: a structured success payload (nothing was changed), not an error.
 pub(super) fn declined_result(action: &str) -> Result<CallToolResult, ErrorData> {
