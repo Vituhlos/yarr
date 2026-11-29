@@ -291,7 +291,8 @@ def queue_item(yarr, number, grab=False):
     adds it itself (release push), otherwise it is put into qBittorrent behind Sonarr's back."""
     digest = hashlib.sha1(f"compat-{number}-{time.time()}".encode()).hexdigest()
     title = RELEASE.format(number)
-    magnet = f"magnet:?xt=urn:btih:{digest}&dn={title}"
+    # Sonarr refuses a tracker-less magnet while DHT is off; this tracker address goes nowhere.
+    magnet = f"magnet:?xt=urn:btih:{digest}&dn={title}&tr=udp%3A%2F%2F127.0.0.1%3A1%2Fannounce"
     if grab:
         ok, value = yarr.op("post_release_push", body={
             "title": title, "magnetUrl": magnet, "downloadUrl": magnet, "protocol": "torrent",
@@ -323,15 +324,18 @@ def gone_from_queue(yarr, item_id):
     return bool(wait_for("queue removal", probe, 60))
 
 
-def blocklist_cases(yarr, remove_and_blocklist):
-    """Blocklisting needs a download Sonarr grabbed itself. Without that the call fails, but only
-    after the client removal already happened: an error does not mean nothing changed."""
+def blocklist_cases(yarr, major, remove_and_blocklist):
+    """Blocklisting a download Sonarr did not grab itself: Sonarr 4 accepts it, Sonarr 5 answers
+    with an error, but only after the client removal already happened."""
     digest, record = queue_item(yarr, 6)
     if record:
         ok, value = yarr.op("delete_queue_by_id", id=record["id"], **remove_and_blocklist)
-        check("blocklisting an item without grab history fails", not ok and "grabbed history" in str(value), value)
+        if major == "4":
+            check("blocklisting an item without grab history is accepted", ok, value)
+        else:
+            check("blocklisting an item without grab history fails", not ok and "grabbed history" in str(value), value)
         removed = bool(wait_for("removal", lambda: digest not in torrents(), 30))
-        check("... and the torrent has nevertheless been removed", removed, digest)
+        check("... and the torrent has been removed", removed, digest)
     delete_case(yarr, 5, "remove and blocklist a grabbed release", False, remove_and_blocklist, grab=True)
     page = yarr.must("get_blocklist", pageSize=50)
     check("blocklist has the entry", bool(page and page["records"]), page)
@@ -358,16 +362,16 @@ def delete_case(yarr, number, label, expect_present, args, bulk=False, category=
     return digest
 
 
-def queue_v3(yarr, has_series):
+def queue_v3(yarr, major, has_series):
     delete_case(yarr, 1, "v3 keep", True, {"removeFromClient": False, "blocklist": False})
     delete_case(yarr, 2, "v3 defaults", False, {})
     delete_case(yarr, 3, "v3 change category", True, {"removeFromClient": False, "changeCategory": True}, category="compat-done")
     delete_case(yarr, 4, "v3 bulk remove", False, {"removeFromClient": True, "blocklist": False}, bulk=True)
     if has_series:
-        blocklist_cases(yarr, {"removeFromClient": True, "blocklist": True, "skipRedownload": True})
+        blocklist_cases(yarr, major, {"removeFromClient": True, "blocklist": True, "skipRedownload": True})
 
 
-def queue_v5(yarr, has_series):
+def queue_v5(yarr, major, has_series):
     digest, record = queue_item(yarr, 1)
     if record:
         ok, value = yarr.op("delete_queue_by_id", id=record["id"], removeFromClient=False)
@@ -387,7 +391,7 @@ def queue_v5(yarr, has_series):
     delete_case(yarr, 3, "v5 change category", True, {"removalMethod": "changeCategory", **keep}, category="compat-done")
     delete_case(yarr, 4, "v5 bulk remove", False, {"removalMethod": "removeFromClient", **keep}, bulk=True)
     if has_series:
-        blocklist_cases(yarr, {"removalMethod": "removeFromClient", "blocklistMethod": "blocklistOnly"})
+        blocklist_cases(yarr, major, {"removalMethod": "removeFromClient", "blocklistMethod": "blocklistOnly"})
 
 
 def delete_series(yarr, series):
@@ -478,9 +482,9 @@ def scenario(binary, cache, major, setting, api):
             reads_with_parameters(yarr, api, series, root)
         if add_download_client(yarr):
             if api == "v5":
-                queue_v5(yarr, series is not None)
+                queue_v5(yarr, major, series is not None)
             else:
-                queue_v3(yarr, series is not None)
+                queue_v3(yarr, major, series is not None)
         if series:
             delete_series(yarr, series)
         confirmation(yarr, api)
