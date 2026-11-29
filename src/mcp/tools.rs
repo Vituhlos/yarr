@@ -161,18 +161,21 @@ fn destructive_inner_call<'a>(state: &AppState, action: &'a YarrAction) -> (bool
             .unwrap_or(YARR_TOOL_NAME),
         _ => YARR_TOOL_NAME,
     };
-    let generated_delete = match action {
-        YarrAction::Op { service, op, .. } => state
-            .service
-            .kind_of(service)
-            .ok()
-            .flatten()
-            .and_then(|kind| crate::openapi::find_operation(kind, op))
-            .is_some_and(|spec| spec.method.is_delete()),
+    let kind = state.service.kind_of(service).ok().flatten();
+    let destructive_request = kind.is_some_and(|kind| match action {
+        YarrAction::Op { op, args, .. } => {
+            crate::safety::op_is_destructive(kind, op, args.get("body"))
+        }
+        YarrAction::ApiGet { path, .. } => {
+            crate::safety::passthrough_is_destructive(kind, action.name(), Some(path), None)
+        }
+        YarrAction::ApiPost { path, body, .. } | YarrAction::ApiPut { path, body, .. } => {
+            crate::safety::passthrough_is_destructive(kind, action.name(), Some(path), Some(body))
+        }
         _ => false,
-    };
+    });
     (
-        crate::actions::action_is_destructive(action.name()) || generated_delete,
+        crate::actions::action_is_destructive(action.name()) || destructive_request,
         service,
     )
 }

@@ -175,6 +175,29 @@ fn destructive_op_call_flags_generated_delete_ops() {
 }
 
 #[test]
+fn destructive_requests_cannot_skip_the_gate_through_the_passthrough() {
+    let state = sonarr_only_state();
+    let gated = |action: &str, arguments: serde_json::Value| {
+        is_destructive_passthrough(&state, "sonarr", action, &arguments)
+    };
+    assert!(gated(
+        "api_post",
+        json!({ "path": "/api/v3/system/backup/restore/1" })
+    ));
+    assert!(gated(
+        "api_post",
+        json!({ "path": "/api/v3/command", "body": { "name": "CleanUpRecycleBin" } })
+    ));
+    assert!(!gated("api_post", json!({ "path": "/api/v3/series" })));
+    assert!(!gated("api_get", json!({ "path": "/api/v3/series" })));
+    assert!(is_destructive_op_call(
+        &state,
+        "sonarr",
+        &json!({ "op": "post_system_shutdown" })
+    ));
+}
+
+#[test]
 fn destructive_op_call_ignores_non_delete_ops() {
     let state = sonarr_only_state();
     assert!(!is_destructive_op_call(
