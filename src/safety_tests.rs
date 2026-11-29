@@ -9,7 +9,11 @@ fn post(kind: ServiceKind, path: &str) -> bool {
 
 #[test]
 fn every_delete_needs_confirmation() {
-    for kind in [ServiceKind::Sonarr, ServiceKind::Plex, ServiceKind::Tautulli] {
+    for kind in [
+        ServiceKind::Sonarr,
+        ServiceKind::Plex,
+        ServiceKind::Tautulli,
+    ] {
         assert!(call_is_destructive(kind, Delete, "/anything", None));
     }
 }
@@ -47,7 +51,12 @@ fn ordinary_writes_run_without_confirmation() {
     ] {
         assert!(!post(kind, path), "{path}");
     }
-    assert!(!call_is_destructive(ServiceKind::Plex, Put, "/library/sections/3", None));
+    assert!(!call_is_destructive(
+        ServiceKind::Plex,
+        Put,
+        "/library/sections/3",
+        None
+    ));
     assert!(!call_is_destructive(
         ServiceKind::Sonarr,
         Patch,
@@ -88,8 +97,9 @@ fn destructive_routes_exist_in_the_generated_specs() {
                 continue;
             }
             assert!(
-                operations.iter().any(|op| op.method == *method
-                    && matches_template(&segments(op.path), template)),
+                operations.iter().any(
+                    |op| op.method == *method && matches_template(&segments(op.path), template)
+                ),
                 "{} has no {} {template}",
                 kind.as_str(),
                 method.as_str()

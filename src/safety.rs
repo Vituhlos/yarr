@@ -83,11 +83,9 @@ pub(crate) fn call_is_destructive(
     {
         return true;
     }
-    DESTRUCTIVE_ROUTES
-        .iter()
-        .any(|(kinds, verb, template)| {
-            *verb == method && kinds.contains(&kind) && matches_template(&route, template)
-        })
+    DESTRUCTIVE_ROUTES.iter().any(|(kinds, verb, template)| {
+        *verb == method && kinds.contains(&kind) && matches_template(&route, template)
+    })
 }
 
 /// Tautulli multiplexes everything over `/api/v2?cmd=…`, including deletes.
@@ -108,7 +106,8 @@ fn tautulli_is_destructive(query: &str, body: Option<&Value>) -> bool {
 /// A top-level string field of a JSON object, matched and returned case-insensitively
 /// (the upstream .NET services bind property names that way).
 fn field(body: Option<&Value>, name: &str) -> Option<String> {
-    body?.as_object()?
+    body?
+        .as_object()?
         .iter()
         .find(|(key, _)| key.eq_ignore_ascii_case(name))
         .and_then(|(_, value)| value.as_str())
@@ -129,11 +128,15 @@ fn segments(path: &str) -> Vec<String> {
 }
 
 fn matches_template(route: &[String], template: &str) -> bool {
-    let template: Vec<&str> = template.split('/').filter(|part| !part.is_empty()).collect();
+    let template: Vec<&str> = template
+        .split('/')
+        .filter(|part| !part.is_empty())
+        .collect();
     route.len() == template.len()
-        && route.iter().zip(template).all(|(segment, part)| {
-            part.starts_with('{') || segment.eq_ignore_ascii_case(part)
-        })
+        && route
+            .iter()
+            .zip(template)
+            .all(|(segment, part)| part.starts_with('{') || segment.eq_ignore_ascii_case(part))
 }
 
 #[cfg(test)]
