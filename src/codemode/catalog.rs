@@ -21,7 +21,7 @@ use crate::actions::{
     curated_commands, required_params_for_action, required_scope_for_action,
 };
 use crate::capability::Capability;
-use crate::config::ServiceKind;
+use crate::config::{ConfiguredService, ServiceKind};
 
 /// One catalog row, surfaced to scripts via `codemode.search`/`describe`.
 #[derive(Debug, Clone, Serialize)]
@@ -197,13 +197,13 @@ pub fn service_action_names(kind: ServiceKind) -> Vec<&'static str> {
 /// kinds this is one entry per generated operation; for the doc-based kinds it is
 /// `service_status` + the kind's curated commands. Plus four service-agnostic
 /// raw-API client entries.
-pub fn build_catalog(services: &[(String, ServiceKind)]) -> Vec<CatalogEntry> {
+pub fn build_catalog(services: &[ConfiguredService]) -> Vec<CatalogEntry> {
     let mut out: Vec<CatalogEntry> = Vec::new();
-    for (name, kind) in services {
+    for (name, kind, api) in services {
         if crate::openapi::is_generated(*kind) {
             // The per-service `service_status` callable is still synthesized.
             out.push(service_entry(name, "service_status"));
-            for op in crate::openapi::operations_for_kind(*kind) {
+            for op in crate::openapi::operations_for(*kind, *api) {
                 out.push(operation_entry(name, *kind, op));
             }
         } else {
@@ -329,7 +329,7 @@ fn generic_description(name: &str) -> &'static str {
 }
 
 /// The catalog serialized to a JSON array string for preamble injection.
-pub fn catalog_json(services: &[(String, ServiceKind)]) -> String {
+pub fn catalog_json(services: &[ConfiguredService]) -> String {
     serde_json::to_string(&build_catalog(services)).unwrap_or_else(|_| "[]".to_string())
 }
 

@@ -41,7 +41,7 @@ the rest keep curated commands and/or generic passthrough.
 
 | Kind | Curated capability | API prefix | Path allowlist |
 |---|---|---|---|
-| `sonarr` | ArrManager | `/api/v3` | `/api/v3` |
+| `sonarr` | ArrManager | `/api/v3` | `/api/v3, /api/v5` |
 | `radarr` | ArrManager | `/api/v3` | `/api/v3` |
 | `prowlarr` | Indexer | `/api/v1` | `/api/v1` |
 | `tautulli` | Stats | `/api/v2` | `/api, /api/v2` |

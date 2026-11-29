@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Experimental native Sonarr API v5 support, selected per service with `YARR_<NAME>_API_VERSION` (`v3` default, `v5`, `auto`).
+
 ### Fixed
 
 - Pin the container builder to Rust 1.97.1 and enforce parity with the repository toolchain.

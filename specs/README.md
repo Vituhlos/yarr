@@ -7,6 +7,7 @@ Re-fetch with the URLs below when bumping.
 | File | Service | Source |
 |------|---------|--------|
 | `sonarr.openapi.json`   | Sonarr (v3)   | github.com/Sonarr/Sonarr `src/Sonarr.Api.V3/openapi.json` (develop) |
+| `sonarr_v5.openapi.json` | Sonarr (v5, experimental) | github.com/Sonarr/Sonarr `src/Sonarr.Api.V5/openapi.json` (tag v5.0.0.3041) |
 | `radarr.openapi.json`   | Radarr (v3)   | github.com/Radarr/Radarr `src/Radarr.Api.V3/openapi.json` (develop) |
 | `prowlarr.openapi.json` | Prowlarr (v1) | github.com/Prowlarr/Prowlarr `src/Prowlarr.Api.V1/openapi.json` (develop) |
 | `overseerr.openapi.yml` | Overseerr     | github.com/sct/overseerr `overseerr-api.yml` (develop) |

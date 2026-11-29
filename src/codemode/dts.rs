@@ -116,12 +116,12 @@ pub fn type_entries() -> Vec<TypeEntry> {
 /// the spec-backed kinds, and the hand-modeled `schemars` types ([`type_entries`])
 /// for the doc-based kinds. Entries are qualified by the configured service NAME so
 /// `codemode.describe("<service>.<Type>")` lines up with the callable namespace.
-pub fn type_catalog_json_for(services: &[(String, crate::config::ServiceKind)]) -> String {
+pub fn type_catalog_json_for(services: &[crate::config::ConfiguredService]) -> String {
     let mut out: Vec<TypeEntry> = Vec::new();
     let model_entries = type_entries();
-    for (name, kind) in services {
+    for (name, kind, api) in services {
         if crate::openapi::is_generated(*kind) {
-            for t in crate::openapi::types_for_kind(*kind) {
+            for t in crate::openapi::types_for(*kind, *api) {
                 out.push(TypeEntry {
                     name: format!("{name}.{}", t.name),
                     // The configured name is owned; the catalog only needs &'static

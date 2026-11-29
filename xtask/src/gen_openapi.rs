@@ -22,6 +22,7 @@ use types::extract_types;
 /// (service module name, spec path) for each generated service.
 const SPECS: &[(&str, &str)] = &[
     ("sonarr", "specs/sonarr.openapi.json"),
+    ("sonarr_v5", "specs/sonarr_v5.openapi.json"),
     ("radarr", "specs/radarr.openapi.json"),
     ("prowlarr", "specs/prowlarr.openapi.json"),
     ("overseerr", "specs/overseerr.openapi.yml"),

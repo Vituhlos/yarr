@@ -15,7 +15,7 @@
 
 use serde_json::Value;
 
-use crate::config::ServiceKind;
+use crate::config::{ServiceKind, SonarrApi};
 
 // Generated tables (one module per spec-backed service). Each provides
 // `pub static OPERATIONS: &[OperationSpec]` and `pub static TYPES: &[TypeDef]`.
@@ -230,7 +230,31 @@ pub fn types_for_kind(kind: ServiceKind) -> &'static [TypeDef] {
 
 /// Look up one generated operation by kind + name.
 pub fn find_operation(kind: ServiceKind, name: &str) -> Option<&'static OperationSpec> {
-    operations_for_kind(kind).iter().find(|op| op.name == name)
+    find_operation_for(kind, SonarrApi::V3, name)
+}
+
+/// Operations of the API generation a configured service uses.
+pub fn operations_for(kind: ServiceKind, api: SonarrApi) -> &'static [OperationSpec] {
+    match (kind, api) {
+        (ServiceKind::Sonarr, SonarrApi::V5) => generated::sonarr_v5::OPERATIONS,
+        _ => operations_for_kind(kind),
+    }
+}
+
+/// Component types of the API generation a configured service uses.
+pub fn types_for(kind: ServiceKind, api: SonarrApi) -> &'static [TypeDef] {
+    match (kind, api) {
+        (ServiceKind::Sonarr, SonarrApi::V5) => generated::sonarr_v5::TYPES,
+        _ => types_for_kind(kind),
+    }
+}
+
+pub fn find_operation_for(
+    kind: ServiceKind,
+    api: SonarrApi,
+    name: &str,
+) -> Option<&'static OperationSpec> {
+    operations_for(kind, api).iter().find(|op| op.name == name)
 }
 
 /// Render a value as a string for use in a path segment or query param. Strings

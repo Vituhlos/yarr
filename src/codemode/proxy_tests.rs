@@ -3,11 +3,19 @@
 use super::*;
 use crate::config::ServiceKind;
 
-fn services() -> Vec<(String, ServiceKind)> {
+fn services() -> Vec<ConfiguredService> {
     vec![
-        ("sonarr".to_string(), ServiceKind::Sonarr),
-        ("radarr".to_string(), ServiceKind::Radarr),
-        ("plex".to_string(), ServiceKind::Plex),
+        (
+            "sonarr".to_string(),
+            ServiceKind::Sonarr,
+            Default::default(),
+        ),
+        (
+            "radarr".to_string(),
+            ServiceKind::Radarr,
+            Default::default(),
+        ),
+        ("plex".to_string(), ServiceKind::Plex, Default::default()),
     ]
 }
 
@@ -49,7 +57,7 @@ fn no_flat_tools_namespace() {
 fn reserved_global_name_is_not_clobbered() {
     // A service literally named `api` must not get a top-level binding that would
     // overwrite the raw-API client; the client itself is still present.
-    let pre = build_preamble(&[("api".to_string(), ServiceKind::Sonarr)]);
+    let pre = build_preamble(&[("api".to_string(), ServiceKind::Sonarr, Default::default())]);
     assert!(!pre.contains(r#"globalThis["api"] = {"#));
     assert!(pre.contains("globalThis.api = {};"));
 }
