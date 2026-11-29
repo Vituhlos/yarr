@@ -1,0 +1,122 @@
+# The only workflow this fork runs. The upstream workflows are disabled in the
+# repository settings (they need upstream runners and publish upstream packages).
+name: Fork CI
+
+on:
+  push:
+    branches: [custom]
+    tags: ["fork-*"]
+  pull_request:
+    branches: [custom]
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/vituhlos/yarr
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: fmt, clippy, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - name: Install the toolchain pinned in rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - uses: taiki-e/install-action@95cc2373c3f00275e315c306e56fef1c7a8854c0 # cargo-nextest
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo nextest run --profile ci --locked
+      - run: cargo xtask check-test-siblings
+
+  audit:
+    name: dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2
+
+  image:
+    name: linux/amd64 image
+    needs: [test, audit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
+      - name: Build
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: .
+          file: config/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: yarr:candidate
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ github.ref_name }}
+            org.opencontainers.image.licenses=AGPL-3.0-only
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test the image
+        run: bash .github/fork-smoke.sh yarr:candidate
+      - name: Log in to GHCR
+        if: startsWith(github.ref, 'refs/tags/fork-')
+        uses: docker/login-action@af1e73f918a031802d376d3c8bbc3fe56130a9b0 # v4.4.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish (tags only, never overwritten)
+        if: startsWith(github.ref, 'refs/tags/fork-')
+        run: |
+          set -euo pipefail
+          tag="$IMAGE:$GITHUB_REF_NAME"
+          if docker manifest inspect "$tag" >/dev/null 2>&1; then
+            echo "::error::$tag already exists"; exit 1
+          fi
+          docker tag yarr:candidate "$tag"
+          docker push "$tag"
+          docker inspect --format '{{index .RepoDigests 0}}' "$tag" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  upstream:
+    name: watch upstream releases
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - name: Open one issue per new upstream release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api repos/dinglebear-ai/yarr/releases/latest --jq .tag_name)
+          base=$(cat .github/upstream-base)
+          [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "unexpected tag"; exit 1; }
+          [[ "$latest" == "$base" ]] && { echo "up to date ($base)"; exit 0; }
+          title="Upstream release $latest"
+          if gh issue list -R "$GITHUB_REPOSITORY" --state all --search "$title in:title" --json title --jq '.[].title' | grep -qxF "$title"; then
+            echo "issue already exists"; exit 0
+          fi
+          gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "Upstream released $latest, this fork is based on $base. Follow the update steps in FORK.md. Nothing is deployed automatically."

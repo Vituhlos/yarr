@@ -1,0 +1,40 @@
+# About this fork
+
+A fork of [dinglebear-ai/yarr](https://github.com/dinglebear-ai/yarr) that carries a few local changes.
+It is not an independent alternative: the goal is to stay as close to upstream as possible.
+Licensed AGPL-3.0-only like upstream (see `LICENSE`, `LICENSING.md`); authorship is unchanged.
+
+## Changes against upstream (modified since 2026-11-29)
+
+Base: upstream commit `15a599b` (2.2.2 line). Each change is its own commit.
+
+| Change | Why |
+|---|---|
+| `/Plugins` allowed for Jellyfin | read and edit plugin configuration |
+| `YARR_MCP_SESSIONS` (opt-in) | lets clients without 2026-07-28 support confirm destructive calls |
+| Confirmation for destructive `POST`/`PUT`/Tautulli `GET` calls | every `DELETE` already asks; see `src/safety.rs` |
+| `.github/workflows/fork.yml`, `.github/fork-smoke.sh`, this file | fork CI and image |
+
+## Branches
+
+- `custom` (default): upstream base plus the changes above.
+- `main`: untouched mirror of upstream (`gh repo sync <owner>/yarr`).
+
+## Releasing an image
+
+Tag a green commit on `custom` as `fork-<upstream version>-<n>` and push the tag. CI tests, audits,
+builds and publishes `ghcr.io/vituhlos/yarr:<tag>` once. Tags are never reused; there is no `latest`.
+Roll back by pointing the deployment at the previous tag. The image labels carry the source commit.
+
+## Updating from upstream
+
+A weekly job opens an issue when upstream publishes a release. Then:
+
+1. `git fetch upstream --tags`, branch from `custom`, `git merge <release tag>`.
+2. Resolve conflicts, keeping the rules in `src/safety.rs`: every `DELETE` asks for confirmation.
+3. Write the new tag into `.github/upstream-base`, open a pull request against `custom`
+   (use `gh pr create --repo <owner>/yarr`, the default targets upstream).
+4. After CI passes, try the image next to production before switching. Nothing deploys by itself.
+
+Upstream workflows are disabled in the repository settings. After a merge, disable any new ones.
+GitHub pauses scheduled workflows after 60 days without repository activity.
