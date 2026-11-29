@@ -37,5 +37,8 @@ A weekly job opens an issue when upstream publishes a release. Then:
    (use `gh pr create --repo <owner>/yarr`, the default targets upstream).
 4. After CI passes, try the image next to production before switching. Nothing deploys by itself.
 
+Changes meant for upstream live in `upstream/*` branches based on upstream `main`, one topic each; test one
+with `gh workflow run fork.yml --repo <owner>/yarr -f ref=<branch>`. Nothing is sent upstream without a decision.
+
 Upstream workflows are disabled in the repository settings. After a merge, disable any new ones.
 GitHub pauses scheduled workflows after 60 days without repository activity.
