@@ -57,8 +57,16 @@ fn converter_handles_optionals_enums_and_arrays() {
 fn type_catalog_json_for_merges_generated_and_doc_based() {
     use crate::config::ServiceKind;
     let services = vec![
-        ("sonarr".to_string(), ServiceKind::Sonarr, Default::default()), // spec-backed → generated TS
-        ("tautulli".to_string(), ServiceKind::Tautulli, Default::default()), // doc-based → schemars TS
+        (
+            "sonarr".to_string(),
+            ServiceKind::Sonarr,
+            Default::default(),
+        ), // spec-backed → generated TS
+        (
+            "tautulli".to_string(),
+            ServiceKind::Tautulli,
+            Default::default(),
+        ), // doc-based → schemars TS
     ];
     let json = type_catalog_json_for(&services);
     let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();

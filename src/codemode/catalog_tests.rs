@@ -5,8 +5,16 @@ use crate::config::ServiceKind;
 
 fn services() -> Vec<ConfiguredService> {
     vec![
-        ("sonarr".to_string(), ServiceKind::Sonarr, Default::default()),
-        ("radarr".to_string(), ServiceKind::Radarr, Default::default()),
+        (
+            "sonarr".to_string(),
+            ServiceKind::Sonarr,
+            Default::default(),
+        ),
+        (
+            "radarr".to_string(),
+            ServiceKind::Radarr,
+            Default::default(),
+        ),
         ("plex".to_string(), ServiceKind::Plex, Default::default()),
     ]
 }

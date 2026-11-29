@@ -10,7 +10,7 @@
 //! raw passthrough client stays under `api.<service>.{get,post,put,delete}`.
 
 use crate::codemode::catalog::service_action_names;
-use crate::config::{ConfiguredService, ServiceKind};
+use crate::config::ConfiguredService;
 
 /// The fixed JS runtime injected before user code: capture-aware `console`, the
 /// `callTool` bridge over the native emit, and the `__yarrRun` driver.
@@ -78,13 +78,13 @@ globalThis.__yarrRun = (entry) => {
 /// raw `api.<service>` client (sugar over the `api_*` passthrough actions).
 /// `callTool` remains available as the low-level escape hatch.
 ///
-/// `services` are the configured `(name, kind)` pairs (from
-/// `YarrService::configured_service_kinds`); pass `&[]` when there are none.
+/// `services` describe the configured services (see [`ConfiguredService`]); pass
+/// `&[]` when there are none.
 pub fn build_preamble(services: &[ConfiguredService]) -> String {
     let mut out = String::with_capacity(RUNTIME_JS.len() + 4096);
     out.push_str(RUNTIME_JS);
     out.push_str(&render_service_namespaces(services));
-    let service_names: Vec<String> = services.iter().map(|(name, _)| name.clone()).collect();
+    let service_names: Vec<String> = services.iter().map(|(name, ..)| name.clone()).collect();
     out.push_str(&render_api_namespace(&service_names));
     // Discovery: inject the per-service ACTION catalog + the per-service TYPE
     // catalog (response-shape TS interfaces), then the pure-JS search/describe

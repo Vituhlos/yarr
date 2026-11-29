@@ -17,7 +17,11 @@ impl YarrService {
     /// rebuild the Code Mode catalog. An instance that cannot be asked gets v3,
     /// which Sonarr 4 and 5 both serve. Runs once: restart after an upgrade.
     pub async fn detect_api_versions(mut self) -> Self {
-        if self.services.iter().all(|s| s.api_version != SonarrApi::Auto) {
+        if self
+            .services
+            .iter()
+            .all(|s| s.api_version != SonarrApi::Auto)
+        {
             return self;
         }
         for service in &mut self.services {

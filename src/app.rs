@@ -133,9 +133,7 @@ impl YarrService {
 
     pub async fn service_status(&self, service: &str) -> Result<Value> {
         let service = self.service(service)?;
-        self.client
-            .get_json(service, service.status_path())
-            .await
+        self.client.get_json(service, service.status_path()).await
     }
 
     pub async fn api_get(&self, service: &str, path: &str) -> Result<Value> {
