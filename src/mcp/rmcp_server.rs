@@ -34,7 +34,10 @@ use crate::server::{AppState, AuthPolicy};
 use super::{
     elicit, mrtr, prompts,
     schemas::tool_definitions,
-    tools::{direct_destructive_target, execute_tool, preflight_script_destructive_targets},
+    tools::{
+        direct_destructive_target, execute_tool, is_destructive_tool_call,
+        preflight_script_destructive_targets,
+    },
 };
 
 /// SEP-2549 (`ttlMs`/`cacheScope`) is required on `tools/list`, `resources/list`,
@@ -336,8 +339,7 @@ impl ServerHandler for YarrRmcpServer {
         };
 
         let destructive = crate::actions::action_is_destructive(&action)
-            || (action == "op" && is_destructive_op_call(&self.state, &tool_name, &arguments))
-            || is_destructive_passthrough(&self.state, &tool_name, &action, &arguments);
+            || is_destructive_tool_call(&self.state, &tool_name, &arguments);
         let confirmation_targets = if destructive {
             vec![
                 direct_destructive_target(&self.state, &tool_name, &action, &arguments)

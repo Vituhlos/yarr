@@ -137,6 +137,7 @@ async fn serve_stdio_mcp(config: Config) -> Result<()> {
     if let Ok(dir) = resolve_data_dir() {
         service = service.with_data_dir(dir);
     }
+    let service = service.detect_api_versions().await;
     let state = AppState {
         config: config.mcp,
         auth_policy: AuthPolicy::LoopbackDev, // stdio = trusted local transport
@@ -187,6 +188,7 @@ async fn build_state(config: Config) -> Result<AppState> {
     if let Ok(dir) = resolve_data_dir() {
         service = service.with_data_dir(dir);
     }
+    let service = service.detect_api_versions().await;
     Ok(AppState {
         config: config.mcp,
         auth_policy,

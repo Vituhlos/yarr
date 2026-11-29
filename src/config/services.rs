@@ -15,6 +15,47 @@ pub struct ServiceConfig {
     pub username: Option<String>,
     pub password: Option<String>,
     pub token: Option<String>,
+    /// Which Sonarr API generation to use; other kinds always keep the default.
+    pub api_version: SonarrApi,
+}
+
+/// What Code Mode needs to know about one configured service.
+pub type ConfiguredService = (String, ServiceKind, SonarrApi);
+
+/// Sonarr API generation. Sonarr 4 serves v3 only; Sonarr 5 serves v5 and still
+/// serves v3, so the default works with both.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum SonarrApi {
+    #[default]
+    V3,
+    /// Experimental native v5 support.
+    V5,
+    /// Ask the instance at startup (`GET /api`), falling back to v3.
+    Auto,
+}
+
+impl std::str::FromStr for SonarrApi {
+    type Err = anyhow::Error;
+
+    fn from_str(value: &str) -> anyhow::Result<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "v3" => Ok(Self::V3),
+            "v5" => Ok(Self::V5),
+            "auto" => Ok(Self::Auto),
+            other => anyhow::bail!("unknown Sonarr API version {other:?}: use v3, v5 or auto"),
+        }
+    }
+}
+
+impl ServiceConfig {
+    /// Path of the status endpoint for this instance's API generation.
+    pub fn status_path(&self) -> &'static str {
+        match (self.kind, self.api_version) {
+            (ServiceKind::Sonarr, SonarrApi::V5) => "/api/v5/system/status",
+            _ => self.kind.default_status_path(),
+        }
+    }
 }
 
 impl Default for ServiceConfig {
@@ -27,6 +68,7 @@ impl Default for ServiceConfig {
             username: None,
             password: None,
             token: None,
+            api_version: SonarrApi::V3,
         }
     }
 }
@@ -259,6 +301,11 @@ pub(super) fn load_services_from_env(config: &mut super::YarrConfig) -> anyhow::
             .ok_or_else(|| {
                 anyhow::anyhow!("YARR_{env_name}_URL is required for service {raw_name}")
             })?;
+        let api_version = match env_optional(&format!("YARR_{env_name}_API_VERSION")) {
+            Some(value) if kind == ServiceKind::Sonarr => value.parse()?,
+            Some(_) => anyhow::bail!("YARR_{env_name}_API_VERSION is only supported for sonarr"),
+            None => SonarrApi::V3,
+        };
         let service = ServiceConfig {
             name: raw_name.to_ascii_lowercase(),
             kind,
@@ -267,6 +314,7 @@ pub(super) fn load_services_from_env(config: &mut super::YarrConfig) -> anyhow::
             username: env_optional(&format!("YARR_{env_name}_USERNAME")),
             password: env_optional(&format!("YARR_{env_name}_PASSWORD")),
             token: env_optional(&format!("YARR_{env_name}_TOKEN")),
+            api_version,
         };
         services.push(service);
     }

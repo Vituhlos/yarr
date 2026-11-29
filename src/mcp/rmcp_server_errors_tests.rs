@@ -160,65 +160,75 @@ fn declined_result_reports_declined_and_nothing_changed() {
     );
 }
 
+fn gated(arguments: serde_json::Value) -> bool {
+    is_destructive_tool_call(&sonarr_only_state(), "sonarr", &arguments)
+}
+
 #[test]
 fn destructive_op_call_flags_generated_delete_ops() {
     // sonarr.delete_series_by_id is a generated DELETE op — action_is_destructive
     // has no notion of `op`'s underlying HTTP method, so the MCP elicitation gate
-    // checks this separately (is_destructive_op_call) to cover it too, e.g. when
-    // reached directly via flat tool mode.
-    let state = sonarr_only_state();
-    assert!(is_destructive_op_call(
-        &state,
-        "sonarr",
-        &json!({ "op": "delete_series_by_id" })
+    // classifies the parsed call, e.g. when reached directly via flat tool mode.
+    assert!(gated(
+        json!({ "action": "op", "op": "delete_series_by_id" })
     ));
 }
 
 #[test]
 fn destructive_requests_cannot_skip_the_gate_through_the_passthrough() {
-    let state = sonarr_only_state();
-    let gated = |action: &str, arguments: serde_json::Value| {
-        is_destructive_passthrough(&state, "sonarr", action, &arguments)
-    };
-    assert!(gated(
-        "api_post",
-        json!({ "path": "/api/v3/system/backup/restore/1" })
+    let post = |path: &str| gated(json!({ "action": "api_post", "path": path }));
+    assert!(post("/api/v3/system/backup/restore/1"));
+    assert!(gated(json!({
+        "action": "api_post",
+        "path": "/api/v3/command",
+        "body": { "name": "CleanUpRecycleBin" }
+    })));
+    assert!(!post("/api/v3/series"));
+    assert!(!gated(
+        json!({ "action": "api_get", "path": "/api/v3/series" })
     ));
     assert!(gated(
-        "api_post",
-        json!({ "path": "/api/v3/command", "body": { "name": "CleanUpRecycleBin" } })
+        json!({ "action": "op", "op": "post_system_shutdown" })
     ));
-    assert!(!gated("api_post", json!({ "path": "/api/v3/series" })));
-    assert!(!gated("api_get", json!({ "path": "/api/v3/series" })));
-    assert!(is_destructive_op_call(
-        &state,
-        "sonarr",
-        &json!({ "op": "post_system_shutdown" })
-    ));
+}
+
+/// The parser trims strings before dispatch, so padding must not change the verdict.
+#[test]
+fn padding_that_the_parser_trims_does_not_skip_the_gate() {
+    for arguments in [
+        json!({ "action": "op", "op": " delete_series_by_id " }),
+        json!({ "action": "op", "op": "post_system_shutdown\n" }),
+        json!({ "action": "api_post", "path": "/api/v3/system/shutdown " }),
+        json!({ "action": "api_post", "path": "\t/api/v3/system/shutdown" }),
+        json!({
+            "action": "api_post",
+            "path": " /api/v3/command ",
+            "body": { "name": "CleanUpRecycleBin" }
+        }),
+    ] {
+        assert!(gated(arguments.clone()), "{arguments}");
+    }
 }
 
 #[test]
 fn destructive_op_call_ignores_non_delete_ops() {
-    let state = sonarr_only_state();
-    assert!(!is_destructive_op_call(
-        &state,
-        "sonarr",
-        &json!({ "op": "get_series" })
-    ));
+    assert!(!gated(json!({ "action": "op", "op": "get_series" })));
 }
 
 #[test]
 fn destructive_op_call_ignores_unknown_service_or_op() {
     let state = sonarr_only_state();
-    assert!(!is_destructive_op_call(
+    assert!(!is_destructive_tool_call(
         &state,
         "not-configured",
-        &json!({ "op": "delete_series_by_id" })
+        &json!({ "action": "op", "op": "delete_series_by_id" })
     ));
-    assert!(!is_destructive_op_call(
+    assert!(!gated(json!({ "action": "op", "op": "no_such_op" })));
+    assert!(!gated(json!({})));
+    // Code Mode calls are gated one by one inside the script
+    assert!(!is_destructive_tool_call(
         &state,
-        "sonarr",
-        &json!({ "op": "no_such_op" })
+        "yarr",
+        &json!({ "code": "async () => 1" })
     ));
-    assert!(!is_destructive_op_call(&state, "sonarr", &json!({})));
 }

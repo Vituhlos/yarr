@@ -394,6 +394,13 @@ Supported service kinds are `sonarr`, `radarr`, `prowlarr`, `tautulli`,
 `*_API_KEY` covers most Arr-style services. qBittorrent uses username/password
 login. Plex and Jellyfin token headers are handled separately.
 
+`YARR_<NAME>_API_VERSION` selects the Sonarr API generation: `v3` (default;
+Sonarr 4 and 5 both serve it), `v5` (experimental, Sonarr 5 only) or `auto`
+(ask `GET /api` once at startup, falling back to v3). With v5 the callables and
+types come from the v5 spec, so some names and parameters differ: removing a
+queue item takes `removalMethod` and `blocklistMethod` instead of
+`removeFromClient` and `blocklist`, and `notification` is now `connection`.
+
 `YARR_MCP_TOOL_MODE=codemode` is the default. Use
 `YARR_MCP_TOOL_MODE=flat` only when a gateway should see separate per-service
 tools.

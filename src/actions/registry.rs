@@ -99,7 +99,7 @@ pub const ACTION_SPECS: &[ActionSpec] = &[
     // the same inner/outer destructive elicitation policy. Reached directly via
     // `call_tool` (e.g. flat tool mode), a
     // destructive op gets the same MCP elicitation prompt as any other
-    // destructive action — see `is_destructive_op_call` in `mcp/rmcp_server.rs`.
+    // destructive action — see `is_destructive_tool_call` in `mcp/tools.rs`.
     ActionSpec {
         name: "op",
         description: "Dispatch a generated OpenAPI operation.",

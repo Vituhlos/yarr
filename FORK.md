@@ -12,8 +12,11 @@ Base: upstream commit `15a599b` (2.2.2 line). Each change is its own commit.
 |---|---|
 | `/Plugins` allowed for Jellyfin | read and edit plugin configuration |
 | `YARR_MCP_SESSIONS` (opt-in) | lets clients without 2026-07-28 support confirm destructive calls |
-| Confirmation for destructive `POST`/`PUT`/Tautulli `GET` calls | every `DELETE` already asks; see `src/safety.rs` |
+| Confirmation for destructive `GET`/`POST`/`PUT` calls | every `DELETE` already asks; see `src/safety.rs` |
+| Experimental Sonarr API v5 (`YARR_<NAME>_API_VERSION`, default v3) | tested against real Sonarr 4 and 5, see `tests/compat/sonarr/` |
 | Upstream dependency security fix cherry-picked | clears the advisories open on the base commit |
+| Seerr 3.5.2 operations for the `overseerr` service | the base tables described the old Overseerr API |
+| Temporary audit exception RUSTSEC-2026-0620 (stable builds only) | see `deny.toml` and issue 14; review by 2027-01-31 |
 | `.github/workflows/fork.yml`, `.github/fork-smoke.sh`, this file | fork CI and image |
 
 ## Branches
@@ -37,5 +40,13 @@ A weekly job opens an issue when upstream publishes a release. Then:
    (use `gh pr create --repo <owner>/yarr`, the default targets upstream).
 4. After CI passes, try the image next to production before switching. Nothing deploys by itself.
 
+Changes meant for upstream live in `upstream/*` branches based on upstream `main`, one topic each; test one
+with `gh workflow run fork.yml --repo <owner>/yarr -f ref=<branch>`. Nothing is sent upstream without a decision.
+
 Upstream workflows are disabled in the repository settings. After a merge, disable any new ones.
 GitHub pauses scheduled workflows after 60 days without repository activity.
+
+## Commit identity
+
+Use the GitHub noreply address. Merge locally, or enable *Keep my email addresses private* first:
+otherwise merges done on GitHub record the account's primary address.
