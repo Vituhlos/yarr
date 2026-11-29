@@ -9,7 +9,7 @@ Re-fetch with the URLs below when bumping.
 | `sonarr.openapi.json`   | Sonarr (v3)   | github.com/Sonarr/Sonarr `src/Sonarr.Api.V3/openapi.json` (develop) |
 | `radarr.openapi.json`   | Radarr (v3)   | github.com/Radarr/Radarr `src/Radarr.Api.V3/openapi.json` (develop) |
 | `prowlarr.openapi.json` | Prowlarr (v1) | github.com/Prowlarr/Prowlarr `src/Prowlarr.Api.V1/openapi.json` (develop) |
-| `overseerr.openapi.yml` | Overseerr     | github.com/sct/overseerr `overseerr-api.yml` (develop) |
+| `overseerr.openapi.yml` | Overseerr / Seerr | github.com/seerr-team/seerr `seerr-api.yml` (tag v3.5.2) |
 | `jellyfin.openapi.json` | Jellyfin      | api.jellyfin.org `jellyfin-openapi-stable.json` |
 | `plex.openapi.yml`      | Plex          | github.com/LukeHagar/plex-api-spec `plex-api-spec.yaml` (main) |
 
