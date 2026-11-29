@@ -17,8 +17,8 @@ use rmcp::{
         CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock,
         GetPromptRequestParams, GetPromptResponse, Implementation, ListPromptsResult,
         ListResourcesResult, ListToolsResult, PaginatedRequestParams, ReadResourceRequestParams,
-        ReadResourceResponse, ReadResourceResult, Resource, ResourceContents, ServerCapabilities,
-        ServerInfo, Tool,
+        ProtocolVersion, ReadResourceResponse, ReadResourceResult, Resource, ResourceContents,
+        ServerCapabilities, ServerInfo, Tool,
     },
     service::{Peer, RequestContext},
 };
@@ -236,6 +236,17 @@ impl ServerHandler for YarrRmcpServer {
 
     // ── server info ───────────────────────────────────────────────────────────
 
+    /// With sessions enabled, omit the session-less `2026-07-28` protocol: its
+    /// requests are always served statelessly, so the destructive-delete
+    /// elicitation gate would have no peer to prompt and would decline.
+    fn supported_protocol_versions(&self) -> Cow<'static, [ProtocolVersion]> {
+        if self.state.config.sessions {
+            Cow::Borrowed(SESSION_PROTOCOL_VERSIONS)
+        } else {
+            Cow::Borrowed(ProtocolVersion::KNOWN_VERSIONS)
+        }
+    }
+
     fn get_info(&self) -> ServerInfo {
         ServerInfo::new(
             ServerCapabilities::builder()
@@ -255,6 +266,14 @@ impl ServerHandler for YarrRmcpServer {
 
 /// URI for the Yarr MCP tool schema resource.
 const SCHEMA_RESOURCE_URI: &str = "yarr://schema/mcp-tool";
+
+/// Protocol versions that keep a per-client session (everything before `2026-07-28`).
+const SESSION_PROTOCOL_VERSIONS: &[ProtocolVersion] = &[
+    ProtocolVersion::V_2024_11_05,
+    ProtocolVersion::V_2025_03_26,
+    ProtocolVersion::V_2025_06_18,
+    ProtocolVersion::V_2025_11_25,
+];
 
 #[path = "rmcp_server_definitions.rs"]
 mod definitions;

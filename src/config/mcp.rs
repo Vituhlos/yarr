@@ -46,6 +46,16 @@ pub struct McpConfig {
     pub codemode_queue_timeout_ms: u64,
     /// Absolute Code Mode wall-clock deadline in seconds.
     pub codemode_timeout_secs: u64,
+    /// Serve MCP with per-client sessions (YARR_MCP_SESSIONS). Default: `false`.
+    ///
+    /// Destructive-delete confirmation elicits the connected peer, which only
+    /// works when the client declared elicitation at `initialize` and the
+    /// server can reach it again mid-call. Session-less HTTP (and the
+    /// session-less `2026-07-28` protocol) never has such a peer, so every
+    /// destructive call is declined. Enabling this keeps HTTP sessions and
+    /// stops advertising `2026-07-28`, so clients negotiate a session-based
+    /// protocol and the confirmation prompt can actually be shown.
+    pub sessions: bool,
 }
 
 /// MCP tool-registration mode (YARR_MCP_TOOL_MODE).
@@ -137,6 +147,7 @@ impl Default for McpConfig {
             codemode_max_concurrent: crate::codemode::CODEMODE_MAX_CONCURRENT,
             codemode_queue_timeout_ms: crate::codemode::CODEMODE_QUEUE_TIMEOUT.as_millis() as u64,
             codemode_timeout_secs: crate::codemode::CODEMODE_TIMEOUT.as_secs(),
+            sessions: false,
         }
     }
 }
