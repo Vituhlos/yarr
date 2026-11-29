@@ -47,6 +47,7 @@ jobs:
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo nextest run --profile ci --locked
       - run: cargo xtask check-test-siblings
+      - run: cargo xtask tool-docs --check
 
   audit:
     name: dependency audit

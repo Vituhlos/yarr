@@ -51,7 +51,7 @@ the rest keep curated commands and/or generic passthrough.
 | `sabnzbd` | DownloadClient | `/api` | `/api, /api/v2` |
 | `qbittorrent` | DownloadClient | `/api/v2` | `/api/v2` |
 | `plex` | MediaServer | `(none)` | `/identity, /library, /status, /servers` |
-| `jellyfin` | MediaServer | `(none)` | `/System, /Items, /Users, /Library, /Sessions` |
+| `jellyfin` | MediaServer | `(none)` | `/System, /Items, /Users, /Library, /Sessions, /Plugins` |
 
 ## Action Schema Metadata
 
