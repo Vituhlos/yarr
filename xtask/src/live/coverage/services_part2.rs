@@ -145,7 +145,7 @@ pub(super) const SERVICES: &[ServiceCoverage] = &[
                 checks: &["contract jellyfin"],
             },
             EndpointCoverage {
-                endpoint: "/System, /Items, /Users, /Library, /Sessions allowlist (generic passthrough)",
+                endpoint: "/System, /Items, /Users, /Library, /Sessions, /Plugins allowlist (generic passthrough)",
                 implementation: "`api_post`/`api_put`/`api_delete` generic passthrough; unconfirmed + confirmed upstream-error probes",
                 checks: &[
                     "api_post unconfirmed upstream error jellyfin",

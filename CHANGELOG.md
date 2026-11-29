@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Jellyfin plugin management is reachable through the generic passthrough: `/Plugins` is now in the path allowlist, so `api_get` / `api_post` can read and update plugin configuration. The generated operations already covered these paths; `DELETE` still asks for confirmation.
 - Plex generated operations no longer fail with "requires header parameter `X-Plex-Client-Identifier`": the transport sends `X-Plex-Client-Identifier: yarr` and `X-Plex-Product: yarr` on every Plex request (a caller-supplied value replaces the default), and `gen-openapi` marks that header optional for Plex.
 - Plex raw passthrough (`api_get`/`api_post`/`api_put`/`api_delete`) sends `Accept: application/json`, so it returns parsed JSON instead of an XML string.
 - Pin the container builder to Rust 1.97.1 and enforce parity with the repository toolchain.
