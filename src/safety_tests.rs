@@ -171,10 +171,9 @@ fn path_rewrites_done_by_the_transport_do_not_skip_confirmation() {
     for path in [
         "/api/v3/./system/shutdown",
         "/api/v3/%2e/system/shutdown",
-        "/api/v3/system/shut
-down",
-        "/api/v3/system/shut	down",
-        "/api/v3/system/shutdown",
+        "/api/v3/system/shut\ndown",
+        "/api/v3/system/shut\tdown",
+        "/api/v3/sys\rtem/shutdown",
     ] {
         let sent = crate::yarr::build_url(&service, path).expect("transport accepts the path");
         assert_eq!(sent.path(), "/api/v3/system/shutdown", "{path:?}");
