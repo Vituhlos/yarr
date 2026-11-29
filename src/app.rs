@@ -4,10 +4,11 @@ use anyhow::{Result, anyhow};
 use serde_json::Value;
 
 use crate::{
-    config::{ServiceConfig, ServiceKind, YarrConfig},
+    config::{ConfiguredService, ServiceConfig, ServiceKind, YarrConfig},
     yarr::{YarrClient, validate_safe_path},
 };
 
+pub mod api_version;
 pub mod codemode;
 pub mod download;
 pub mod openapi_ops;
@@ -43,13 +44,16 @@ pub struct YarrService {
     codemode_execution_timeout: std::time::Duration,
 }
 
+fn codemode_services(services: &[ServiceConfig]) -> Vec<ConfiguredService> {
+    services
+        .iter()
+        .map(|service| (service.name.clone(), service.kind, service.api_version))
+        .collect()
+}
+
 impl YarrService {
     pub fn new(client: YarrClient, config: YarrConfig) -> Self {
-        let configured = config
-            .services
-            .iter()
-            .map(|service| (service.name.clone(), service.kind))
-            .collect::<Vec<_>>();
+        let configured = codemode_services(&config.services);
         Self {
             client,
             services: config.services,
@@ -130,7 +134,7 @@ impl YarrService {
     pub async fn service_status(&self, service: &str) -> Result<Value> {
         let service = self.service(service)?;
         self.client
-            .get_json(service, service.kind.default_status_path())
+            .get_json(service, service.status_path())
             .await
     }
 

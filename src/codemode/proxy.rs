@@ -10,7 +10,7 @@
 //! raw passthrough client stays under `api.<service>.{get,post,put,delete}`.
 
 use crate::codemode::catalog::service_action_names;
-use crate::config::ServiceKind;
+use crate::config::{ConfiguredService, ServiceKind};
 
 /// The fixed JS runtime injected before user code: capture-aware `console`, the
 /// `callTool` bridge over the native emit, and the `__yarrRun` driver.
@@ -80,7 +80,7 @@ globalThis.__yarrRun = (entry) => {
 ///
 /// `services` are the configured `(name, kind)` pairs (from
 /// `YarrService::configured_service_kinds`); pass `&[]` when there are none.
-pub fn build_preamble(services: &[(String, ServiceKind)]) -> String {
+pub fn build_preamble(services: &[ConfiguredService]) -> String {
     let mut out = String::with_capacity(RUNTIME_JS.len() + 4096);
     out.push_str(RUNTIME_JS);
     out.push_str(&render_service_namespaces(services));
@@ -119,9 +119,9 @@ const RESERVED_GLOBALS: &[&str] = &[
 /// (`service_status` + the kind's curated commands). Each method bakes the service
 /// into the params, so the script calls e.g. `sonarr.list()` / `radarr.add({...})`
 /// with no `service` argument.
-fn render_service_namespaces(services: &[(String, ServiceKind)]) -> String {
+fn render_service_namespaces(services: &[ConfiguredService]) -> String {
     let mut out = String::new();
-    for (name, kind) in services {
+    for (name, kind, api) in services {
         if RESERVED_GLOBALS.contains(&name.as_str()) {
             continue;
         }
@@ -135,7 +135,7 @@ fn render_service_namespaces(services: &[(String, ServiceKind)]) -> String {
             out.push_str(&format!(
                 "  [\"service_status\"]: (params) => callTool(\"service_status\", {{ service: {name:?} }}),\n"
             ));
-            for op in crate::openapi::operations_for_kind(*kind) {
+            for op in crate::openapi::operations_for(*kind, *api) {
                 let op_name = op.name;
                 out.push_str(&format!(
                     "  [{op_name:?}]: (params) => callTool(\"op\", \

@@ -22,7 +22,7 @@ pub mod services;
 // paths keep working unchanged.
 pub use auth::{AuthConfig, AuthMode, acquire_oauth_instance_lock, resolve_token_encryption_key};
 pub use mcp::{McpConfig, ToolMode};
-pub use services::{ServiceConfig, ServiceKind, default_data_dir, resolve_data_dir};
+pub use services::{ConfiguredService, ServiceConfig, ServiceKind, SonarrApi, default_data_dir, resolve_data_dir};
 
 // Bring the private env helpers into this module's scope. They are used by
 // `Config::load` below and exercised by the colocated tests via `super::*`.

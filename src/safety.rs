@@ -7,7 +7,7 @@
 
 use serde_json::Value;
 
-use crate::config::ServiceKind;
+use crate::config::{ServiceKind, SonarrApi};
 use crate::openapi::HttpMethod::{self, Delete, Post, Put};
 
 /// `(kinds, method, path template)`. `{…}` matches exactly one segment and the
@@ -37,8 +37,10 @@ const DESTRUCTIVE_COMMANDS: &[&str] = &["cleanuprecyclebin", "clearblocklist"];
 
 /// A generated operation by name; unknown names are left to dispatch to reject.
 pub(crate) fn op_is_destructive(kind: ServiceKind, op: &str, body: Option<&Value>) -> bool {
-    crate::openapi::find_operation(kind, op)
-        .is_some_and(|spec| call_is_destructive(kind, spec.method, spec.path, body))
+    [SonarrApi::V3, SonarrApi::V5]
+        .into_iter()
+        .filter_map(|api| crate::openapi::find_operation_for(kind, api, op))
+        .any(|spec| call_is_destructive(kind, spec.method, spec.path, body))
 }
 
 /// A raw `api_get` / `api_post` / `api_put` passthrough.

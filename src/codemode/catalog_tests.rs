@@ -3,11 +3,11 @@
 use super::*;
 use crate::config::ServiceKind;
 
-fn services() -> Vec<(String, ServiceKind)> {
+fn services() -> Vec<ConfiguredService> {
     vec![
-        ("sonarr".to_string(), ServiceKind::Sonarr),
-        ("radarr".to_string(), ServiceKind::Radarr),
-        ("plex".to_string(), ServiceKind::Plex),
+        ("sonarr".to_string(), ServiceKind::Sonarr, Default::default()),
+        ("radarr".to_string(), ServiceKind::Radarr, Default::default()),
+        ("plex".to_string(), ServiceKind::Plex, Default::default()),
     ]
 }
 

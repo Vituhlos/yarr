@@ -18,7 +18,7 @@ impl YarrService {
     /// from `find_operation` and exposed through the generated omission table.
     pub async fn execute_operation(&self, service: &str, op: &str, args: &Value) -> Result<Value> {
         let config = self.service(service)?;
-        let spec = openapi::find_operation(config.kind, op).ok_or_else(|| {
+        let spec = openapi::find_operation_for(config.kind, config.api_version, op).ok_or_else(|| {
             anyhow!(
                 "unknown or unsupported {} operation `{op}`",
                 config.kind.as_str()
