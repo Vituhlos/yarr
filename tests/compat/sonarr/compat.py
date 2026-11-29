@@ -235,9 +235,9 @@ def add_series(yarr, root):
         **found[0],
         "qualityProfileId": profiles[0]["id"],
         "rootFolderPath": str(media),
-        "monitored": False,
+        "monitored": True,
         "seasonFolder": True,
-        "addOptions": {"searchForMissingEpisodes": False},
+        "addOptions": {"monitor": "all", "searchForMissingEpisodes": False},
     }
     if "seasonTypes" in found[0]:  # required by v5, although its spec does not say so
         offered = [item.get("type") for item in found[0]["seasonTypes"] or []]
@@ -286,12 +286,22 @@ def add_download_client(yarr):
     return yarr.must("post_downloadclient", body=client) is not None
 
 
-def queue_item(yarr, number):
-    """Put a metadata-less magnet into qBittorrent and wait until Sonarr tracks it."""
+def queue_item(yarr, number, grab=False):
+    """Create a metadata-less magnet download and wait until Sonarr tracks it. With `grab` Sonarr
+    adds it itself (release push), otherwise it is put into qBittorrent behind Sonarr's back."""
     digest = hashlib.sha1(f"compat-{number}-{time.time()}".encode()).hexdigest()
-    magnet = f"magnet:?xt=urn:btih:{digest}&dn={RELEASE.format(number)}"
-    qbit("torrents/add", {"urls": magnet, "category": "compat-tv"})
-    wait_for("torrent", lambda: digest in torrents(), 30)
+    title = RELEASE.format(number)
+    magnet = f"magnet:?xt=urn:btih:{digest}&dn={title}"
+    if grab:
+        ok, value = yarr.op("post_release_push", body={
+            "title": title, "magnetUrl": magnet, "downloadUrl": magnet, "protocol": "torrent",
+            "publishDate": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "size": 800_000_000})
+        added = ok and bool(wait_for("grabbed torrent", lambda: digest in torrents(), 30))
+        if not check(f"Sonarr grabs pushed release {number}", added, value):
+            return digest, None
+    else:
+        qbit("torrents/add", {"urls": magnet, "category": "compat-tv"})
+        wait_for("torrent", lambda: digest in torrents(), 30)
 
     def find():
         yarr.op("post_command", body={"name": "RefreshMonitoredDownloads"})
@@ -313,8 +323,22 @@ def gone_from_queue(yarr, item_id):
     return bool(wait_for("queue removal", probe, 60))
 
 
-def delete_case(yarr, number, label, expect_present, args, bulk=False, category=None):
-    digest, record = queue_item(yarr, number)
+def blocklist_cases(yarr, remove_and_blocklist):
+    """Blocklisting needs a download Sonarr grabbed itself. Without that the call fails, but only
+    after the client removal already happened: an error does not mean nothing changed."""
+    digest, record = queue_item(yarr, 6)
+    if record:
+        ok, value = yarr.op("delete_queue_by_id", id=record["id"], **remove_and_blocklist)
+        check("blocklisting an item without grab history fails", not ok and "grabbed history" in str(value), value)
+        removed = bool(wait_for("removal", lambda: digest not in torrents(), 30))
+        check("... and the torrent has nevertheless been removed", removed, digest)
+    delete_case(yarr, 5, "remove and blocklist a grabbed release", False, remove_and_blocklist, grab=True)
+    page = yarr.must("get_blocklist", pageSize=50)
+    check("blocklist has the entry", bool(page and page["records"]), page)
+
+
+def delete_case(yarr, number, label, expect_present, args, bulk=False, category=None, grab=False):
+    digest, record = queue_item(yarr, number, grab)
     if not record:
         return digest
     if bulk:
@@ -334,11 +358,13 @@ def delete_case(yarr, number, label, expect_present, args, bulk=False, category=
     return digest
 
 
-def queue_v3(yarr):
+def queue_v3(yarr, has_series):
     delete_case(yarr, 1, "v3 keep", True, {"removeFromClient": False, "blocklist": False})
     delete_case(yarr, 2, "v3 defaults", False, {})
     delete_case(yarr, 3, "v3 change category", True, {"removeFromClient": False, "changeCategory": True}, category="compat-done")
     delete_case(yarr, 4, "v3 bulk remove", False, {"removeFromClient": True, "blocklist": False}, bulk=True)
+    if has_series:
+        blocklist_cases(yarr, {"removeFromClient": True, "blocklist": True, "skipRedownload": True})
 
 
 def queue_v5(yarr, has_series):
@@ -359,11 +385,9 @@ def queue_v5(yarr, has_series):
     keep = {"blocklistMethod": "doNotBlocklist"}
     delete_case(yarr, 2, "v5 remove", False, {"removalMethod": "removeFromClient", **keep})
     delete_case(yarr, 3, "v5 change category", True, {"removalMethod": "changeCategory", **keep}, category="compat-done")
-    blocklist = "blocklistOnly" if has_series else "doNotBlocklist"
-    delete_case(yarr, 4, "v5 bulk remove", False, {"removalMethod": "removeFromClient", "blocklistMethod": blocklist}, bulk=True)
+    delete_case(yarr, 4, "v5 bulk remove", False, {"removalMethod": "removeFromClient", **keep}, bulk=True)
     if has_series:
-        page = yarr.must("get_blocklist", pageSize=50)
-        check("v5 blocklistOnly added a blocklist entry", bool(page and page["records"]), page)
+        blocklist_cases(yarr, {"removalMethod": "removeFromClient", "blocklistMethod": "blocklistOnly"})
 
 
 def delete_series(yarr, series):
@@ -456,7 +480,7 @@ def scenario(binary, cache, major, setting, api):
             if api == "v5":
                 queue_v5(yarr, series is not None)
             else:
-                queue_v3(yarr)
+                queue_v3(yarr, series is not None)
         if series:
             delete_series(yarr, series)
         confirmation(yarr, api)

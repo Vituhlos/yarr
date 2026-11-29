@@ -24,4 +24,5 @@ Confirmed against the real servers, beyond what the specs show:
   nothing is removed. In v3, also on Sonarr 5, `removeFromClient` still defaults to `true`.
 - Adding a series in v5 requires `seasonType` (one of the looked-up `seasonTypes`), which the spec does not mark
   as required.
-
+- Both generations: blocklisting a download Sonarr did not grab itself returns HTTP 400 ("no grabbed history")
+  after the torrent was already removed from the client. Check the queue and client after a failed removal.
