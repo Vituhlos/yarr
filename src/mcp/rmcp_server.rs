@@ -31,7 +31,11 @@ use crate::{
 
 use crate::server::{AppState, AuthPolicy};
 
-use super::{elicit, prompts, schemas::tool_definitions, tools::{execute_tool, is_destructive_tool_call}};
+use super::{
+    elicit, prompts,
+    schemas::tool_definitions,
+    tools::{execute_tool, is_destructive_tool_call},
+};
 
 // ── server ────────────────────────────────────────────────────────────────────
 
