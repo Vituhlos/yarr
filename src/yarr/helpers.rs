@@ -403,7 +403,7 @@ pub fn validate_service_path(kind: ServiceKind, path: &str) -> Result<()> {
     }
 }
 
-fn percent_decode(segment: &str) -> Result<String> {
+pub(crate) fn percent_decode(segment: &str) -> Result<String> {
     let bytes = segment.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;

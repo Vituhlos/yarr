@@ -13,6 +13,7 @@ Base: upstream commit `15a599b` (2.2.2 line). Each change is its own commit.
 | `/Plugins` allowed for Jellyfin | read and edit plugin configuration |
 | `YARR_MCP_SESSIONS` (opt-in) | lets clients without 2026-07-28 support confirm destructive calls |
 | Confirmation for destructive `POST`/`PUT`/Tautulli `GET` calls | every `DELETE` already asks; see `src/safety.rs` |
+| Upstream dependency security fix cherry-picked | clears the advisories open on the base commit |
 | `.github/workflows/fork.yml`, `.github/fork-smoke.sh`, this file | fork CI and image |
 
 ## Branches

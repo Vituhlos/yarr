@@ -97,7 +97,27 @@ pub(super) fn is_destructive_op_call(state: &AppState, tool_name: &str, argument
     let Ok(Some(kind)) = state.service.kind_of(tool_name) else {
         return false;
     };
-    crate::openapi::find_operation(kind, op_name).is_some_and(|spec| spec.method.is_delete())
+    let body = arguments.get("args").and_then(|args| args.get("body"));
+    crate::safety::op_is_destructive(kind, op_name, body)
+}
+
+/// The same check for a raw `api_*` passthrough, so it cannot be used to send a
+/// destructive request without the prompt (`api_delete` is destructive by name).
+pub(super) fn is_destructive_passthrough(
+    state: &AppState,
+    tool_name: &str,
+    action: &str,
+    arguments: &Value,
+) -> bool {
+    let Ok(Some(kind)) = state.service.kind_of(tool_name) else {
+        return false;
+    };
+    crate::safety::passthrough_is_destructive(
+        kind,
+        action,
+        arguments.get("path").and_then(Value::as_str),
+        arguments.get("body"),
+    )
 }
 
 /// Result returned when a destructive action is declined at the elicitation

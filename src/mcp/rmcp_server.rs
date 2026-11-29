@@ -131,9 +131,10 @@ impl ServerHandler for YarrRmcpServer {
         // directly here in `flat` tool mode; in `codemode` mode `op` is only ever
         // called from inside a script, which never reaches `call_tool` at all —
         // see `codemode_dispatch`) is checked separately by
-        // `is_destructive_op_call`.
+        // `is_destructive_op_call`; raw `api_*` calls by `is_destructive_passthrough`.
         if (crate::actions::action_is_destructive(&action)
-            || (action == "op" && is_destructive_op_call(&self.state, &tool_name, &arguments)))
+            || (action == "op" && is_destructive_op_call(&self.state, &tool_name, &arguments))
+            || is_destructive_passthrough(&self.state, &tool_name, &action, &arguments))
             && elicit::gate_destructive(&peer, &action, &tool_name).await
                 == elicit::DeleteGate::Declined
         {
