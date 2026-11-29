@@ -15,6 +15,7 @@ Base: upstream commit `15a599b` (2.2.2 line). Each change is its own commit.
 | Confirmation for destructive `GET`/`POST`/`PUT` calls | every `DELETE` already asks; see `src/safety.rs` |
 | Experimental Sonarr API v5 (`YARR_<NAME>_API_VERSION`, default v3) | tested against real Sonarr 4 and 5, see `tests/compat/sonarr/` |
 | Upstream dependency security fix cherry-picked | clears the advisories open on the base commit |
+| Temporary audit exception RUSTSEC-2026-0620 (stable builds only) | see `deny.toml` and issue 14; review by 2027-01-31 |
 | `.github/workflows/fork.yml`, `.github/fork-smoke.sh`, this file | fork CI and image |
 
 ## Branches
