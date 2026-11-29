@@ -29,6 +29,7 @@ mod openapi_transport;
 #[path = "yarr/response.rs"]
 mod response;
 
+pub(crate) use helpers::percent_decode;
 pub use helpers::{build_url, query_get, slim, validate_safe_path};
 pub(crate) use openapi_transport::{EncodedRequestBody, MultipartField, OpenApiRequest};
 #[cfg(test)]

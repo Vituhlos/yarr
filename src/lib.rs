@@ -30,6 +30,7 @@ mod mcp;
 pub mod models;
 pub mod openapi;
 mod run_mode;
+mod safety;
 mod server;
 pub(crate) mod token_limit;
 mod yarr;
