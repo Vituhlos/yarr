@@ -90,7 +90,10 @@ fn tautulli_delete_commands_are_destructive_even_as_get() {
 #[test]
 fn state_destroying_get_calls_need_confirmation() {
     let get = |kind, path: &str| call_is_destructive(kind, Get, path, None);
-    assert!(get(ServiceKind::Overseerr, "/api/v1/settings/discover/reset"));
+    assert!(get(
+        ServiceKind::Overseerr,
+        "/api/v1/settings/discover/reset"
+    ));
     assert!(op_is_destructive(
         ServiceKind::Overseerr,
         "get_settings_discover_reset",
