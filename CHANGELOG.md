@@ -9,16 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Plex on-demand subtitles: `plex.search_subtitles({ids, language, hearingImpaired, forced})` returns candidate subtitle streams (release name, provider, score, SDH/forced flags) without attaching anything, and `plex.download_subtitles({ids, key})` downloads the chosen candidate. The vendored spec has no download operation and mislabels the search, so `gen-openapi` applies an audited correction to it.
 - Experimental native Sonarr API v5 support, selected per service with `YARR_<NAME>_API_VERSION` (`v3` default, `v5`, `auto`).
 
 ### Fixed
 
+- Plex generated operations no longer fail with "requires header parameter `X-Plex-Client-Identifier`": the transport sends `X-Plex-Client-Identifier: yarr` and `X-Plex-Product: yarr` on every Plex request (a caller-supplied value replaces the default), and `gen-openapi` marks that header optional for Plex.
+- Plex raw passthrough (`api_get`/`api_post`/`api_put`/`api_delete`) sends `Accept: application/json`, so it returns parsed JSON instead of an XML string.
 - Pin the container builder to Rust 1.97.1 and enforce parity with the repository toolchain.
 - Keep the configurable Compose env file optional so local and validation deployments do not require a host-specific file.
+- Emit SEP-2549 `ttlMs`/`cacheScope` cache hints on `tools/list`, `resources/list`, `resources/templates/list`, `resources/read`, and `prompts/list` for clients negotiating MCP protocol version `2026-07-28`, so spec-strict clients (including Claude Code) no longer reject these results over Streamable HTTP.
+- Make destructive MCP calls usable with protocol `2026-07-28` by returning SEP-2322 `input_required` results, binding one-time confirmation state to the authenticated caller and exact operation/Code Mode target occurrences, rejecting tampering and replay, and keeping legacy elicitation for older peers.
 
 ### Changed
 
-
+- Explicitly own Yarr's supported MCP protocol revisions instead of inheriting every version known to `rmcp`; protocol upgrades now require deliberate implementation and wire-level tests.
 - Relicense Dinglebear-owned original work under AGPL-3.0-only and document separate commercial licensing; third-party material retains its original terms.
 - Regenerate the committed Unraid package and release manifest from the pinned v2.1.0 assets, restoring byte-for-byte reproducibility across umask settings.
 - Allow Compose deployments to select the service env file with `YARR_ENV_FILE`.
