@@ -43,6 +43,16 @@ jobs:
             target
           key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - uses: taiki-e/install-action@95cc2373c3f00275e315c306e56fef1c7a8854c0 # cargo-nextest
+      - name: TEMP generate operation tables
+        run: |
+          cargo xtask gen-openapi
+          cargo fmt --all
+          git add -N src/openapi/generated
+          git diff --binary -- src/openapi/generated > gen.patch
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: generated
+          path: gen.patch
       - run: cargo fmt --all -- --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo nextest run --profile ci --locked
