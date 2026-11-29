@@ -96,8 +96,8 @@ pub(crate) fn call_is_destructive(
         ServiceKind::Sonarr | ServiceKind::Radarr | ServiceKind::Prowlarr
             if method == Post
                 && matches_template(&route, "/api/{v}/command")
-                && field(body, "name")
-                    .is_some_and(|name| DESTRUCTIVE_COMMANDS.contains(&name.as_str())) =>
+                && fields(body, "name")
+                    .any(|name| DESTRUCTIVE_COMMANDS.contains(&name.as_str())) =>
         {
             return true;
         }
@@ -150,18 +150,19 @@ fn values<'a>(
     url::form_urlencoded::parse(query.as_bytes())
         .filter(move |(key, _)| key.eq_ignore_ascii_case(name))
         .map(|(_, value)| value.into_owned())
-        .chain(field(body, name))
+        .chain(fields(body, name))
         .map(|value| value.trim().to_ascii_lowercase())
 }
 
-/// A top-level string field of a JSON object, matched and returned case-insensitively
-/// (the upstream .NET services bind property names that way).
-fn field(body: Option<&Value>, name: &str) -> Option<String> {
-    body?
-        .as_object()?
-        .iter()
-        .find(|(key, _)| key.eq_ignore_ascii_case(name))
-        .and_then(|(_, value)| value.as_str())
+/// Every top-level string of a JSON object whose key is `name` ignoring case, lower-cased.
+/// The upstream .NET services bind names that way, and with several spellings the last one
+/// wins there, so all of them count.
+fn fields<'a>(body: Option<&'a Value>, name: &'a str) -> impl Iterator<Item = String> + 'a {
+    body.and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter(move |(key, _)| key.eq_ignore_ascii_case(name))
+        .filter_map(|(_, value)| value.as_str())
         .map(str::to_ascii_lowercase)
 }
 

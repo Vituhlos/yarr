@@ -75,6 +75,13 @@ fn only_destructive_arr_commands_need_confirmation() {
     assert!(run(json!({ "Name": "clearblocklist" })));
     assert!(!run(json!({ "name": "RefreshMovie" })));
     assert!(!run(json!({})));
+    // a second spelling of the key must not hide the command from the check
+    assert!(run(
+        json!({ "Name": "RefreshMovie", "name": "CleanUpRecycleBin" })
+    ));
+    assert!(run(
+        json!({ "Name": "CleanUpRecycleBin", "name": "RefreshMovie" })
+    ));
 }
 
 #[test]
