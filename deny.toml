@@ -26,6 +26,16 @@ ignore = [
   #         Mirrors the exception labby carries for the same advisory.
   # re-review: by the deadline above, or sooner if rmcp/schemars migrate off chrono.
   { id = "RUSTSEC-2026-0543", reason = "Informational unmaintained notice for chrono (all versions, no vulnerability, no patched release); re-review by the deadline in this file" },
+
+  # Fork exception, tracked in issue 14. Re-review by 2027-01-31.
+  # path: curve25519-dalek 4.1.3 <- ed25519-dalek 2.2.0 <- labby-auth.
+  # reason: the fault is in the AVX-512 backend. In the 4.x line that backend is compiled only by a
+  #         nightly rustc (build.rs emits cfg(nightly), and every ifma module is gated on it). This
+  #         build uses stable 1.97.1; checked in the crate source and in the compiled binary. The
+  #         fixed 5.1.0 needs ed25519-dalek 3, which labby-auth does not use.
+  # void if the toolchain becomes nightly or a curve25519_dalek_backend override appears; the audit
+  # job in .github/workflows/fork.yml fails then.
+  { id = "RUSTSEC-2026-0620", reason = "AVX-512 backend of curve25519-dalek 4.x is compiled only by nightly rustc; this build is stable. Review by 2027-01-31, fork issue 14" },
 ]
 
 # ── Licenses ──────────────────────────────────────────────────────────────────
