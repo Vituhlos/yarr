@@ -235,9 +235,11 @@ async fn qbit_cookie_jars_are_isolated_for_same_host_different_ports() {
                 } else {
                     (String::new(), "{\"ok\":true}")
                 };
+                // One request per connection, and say so: otherwise the client may reuse
+                // the socket while it is being closed.
                 write!(
                     stream,
-                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n{extra}Content-Length: {}\r\n\r\n{body}",
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\n{extra}Content-Length: {}\r\n\r\n{body}",
                     body.len()
                 )
                 .unwrap();
@@ -335,9 +337,11 @@ async fn qbit_cookie_does_not_bleed_to_other_service() {
             } else {
                 ("200 OK", "", "{\"ok\":true}")
             };
+            // One request per connection, and say so: otherwise the client may reuse
+            // the socket while it is being closed.
             write!(
                 stream,
-                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\n{extra}Content-Length: {}\r\n\r\n{body}",
+                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nConnection: close\r\n{extra}Content-Length: {}\r\n\r\n{body}",
                 body.len()
             )
             .unwrap();
@@ -367,9 +371,17 @@ async fn qbit_cookie_does_not_bleed_to_other_service() {
     let client = crate::yarr::YarrClient::new(&config).unwrap();
 
     // qbit request: triggers login (req 0) + app/version (req 1).
-    let _ = client.get_json(&qbit, "/api/v2/app/version").await;
+    // A failed request must fail the test: the server is still waiting for it, so
+    // ignoring the error would leave `rx.recv()` below blocked forever.
+    client
+        .get_json(&qbit, "/api/v2/app/version")
+        .await
+        .expect("qbit request");
     // non-qbit request on the same host (req 2).
-    let _ = client.get_json(&sonarr, "/api/v3/system/status").await;
+    client
+        .get_json(&sonarr, "/api/v3/system/status")
+        .await
+        .expect("sonarr request");
 
     let login = rx.recv().unwrap();
     let qbit_call = rx.recv().unwrap();
