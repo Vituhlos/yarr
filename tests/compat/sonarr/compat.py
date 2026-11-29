@@ -450,6 +450,9 @@ def confirmation(yarr, api):
             f'api.sonarr.delete("/api/{api}/series/1")',
             f'api.sonarr.post("/api/{api}/system/shutdown", {{}})',
             f'api.sonarr.post("/api/{api}/command", {{name: "CleanUpRecycleBin"}})',
+            f'api.sonarr.post("/api/{api}/./system/shutdown", {{}})',
+            f'api.sonarr.post("/api/{api}/system/shut\\ndown", {{}})',
+            f'api.sonarr.post("/api/{api}/command", {{Name: "RefreshSeries", name: "CleanUpRecycleBin"}})',
         ]
         for number, call in enumerate(calls, 2):
             _, text = rpc({"jsonrpc": "2.0", "id": number, "method": "tools/call", "params": {

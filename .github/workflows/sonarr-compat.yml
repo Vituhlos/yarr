@@ -4,7 +4,7 @@ name: Sonarr compatibility
 
 on:
   push:
-    branches: [custom, sonarr-v5]
+    branches: [custom]
     paths: [.github/workflows/sonarr-compat.yml, "tests/compat/sonarr/**", "specs/sonarr*", "src/**", Cargo.lock]
   pull_request:
     paths: [.github/workflows/sonarr-compat.yml, "tests/compat/sonarr/**", "specs/sonarr*", "src/**", Cargo.lock]

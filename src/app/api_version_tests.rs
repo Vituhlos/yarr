@@ -70,6 +70,24 @@ fn every_v5_delete_asks_for_confirmation() {
 }
 
 #[test]
+fn v5_restore_and_shutdown_ask_for_confirmation() {
+    for name in [
+        "post_system_backup_restore_by_id",
+        "post_system_backup_restore_upload",
+        "post_system_shutdown",
+    ] {
+        assert!(
+            crate::openapi::find_operation_for(ServiceKind::Sonarr, SonarrApi::V5, name).is_some(),
+            "{name} missing"
+        );
+        assert!(
+            crate::safety::op_is_destructive(ServiceKind::Sonarr, name, None),
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn v5_queue_removal_takes_the_new_parameters() {
     for name in ["delete_queue_by_id", "delete_queue_bulk"] {
         let query = |api| {
