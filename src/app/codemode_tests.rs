@@ -9,6 +9,8 @@ use crate::testing::loopback_state;
 
 #[path = "codemode_artifacts_tests.rs"]
 mod artifacts;
+#[path = "codemode_http_tests.rs"]
+mod http;
 #[path = "codemode_runtime_tests.rs"]
 mod runtime;
 #[path = "codemode_snippets_tests.rs"]
