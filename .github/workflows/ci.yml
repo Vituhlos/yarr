@@ -1,7 +1,7 @@
 # =============================================================================
 # .github/workflows/ci.yml — Continuous Integration
 #
-# This workflow runs on every push and PR to main.
+# This workflow runs on pushes and PRs to main and custom.
 # Jobs: fmt, clippy (incl. docs), test (nextest), toml, contract checks, deny
 #
 # All jobs must pass before merging. Adjust the matrix rust-version to match
@@ -12,9 +12,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, custom]
   pull_request:
-    branches: [main]
+    branches: [main, custom]
   workflow_dispatch:
 
 permissions:
@@ -80,14 +80,16 @@ jobs:
   # ── clippy + docs: zero warnings (shared dep graph, one workspace compile) ───
   clippy:
     name: Clippy
-    runs-on: ci-pool-rust
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
-      - name: Install Rust and kache
+      - name: Install Rust and build prerequisites
         uses: ./.github/actions/setup-rust-kache
         with:
+          toolchain: '1.97.1'
+          enable-cache: 'false'
           components: clippy
 
       - name: cargo clippy -- -D warnings
@@ -103,13 +105,16 @@ jobs:
   # ── test: cargo nextest run --profile ci ─────────────────────────────────────
   test:
     name: Test
-    runs-on: ci-pool-rust
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
-      - name: Install Rust and kache
+      - name: Install Rust and build prerequisites
         uses: ./.github/actions/setup-rust-kache
+        with:
+          toolchain: '1.97.1'
+          enable-cache: 'false'
 
       - name: Install cargo-nextest
         uses: taiki-e/install-action@95cc2373c3f00275e315c306e56fef1c7a8854c0 # cargo-nextest
@@ -174,15 +179,18 @@ jobs:
   # ── contracts: generated docs, plugin layout, coupled files ─────────────────
   template:
     name: Repo Contracts
-    runs-on: ci-pool-ops
-    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           fetch-depth: 0
 
-      - name: Install Rust and kache
+      - name: Install Rust and build prerequisites
         uses: ./.github/actions/setup-rust-kache
+        with:
+          toolchain: '1.97.1'
+          enable-cache: 'false'
 
       - name: Check PATTERNS.md contracts
         run: cargo xtask patterns
@@ -206,10 +214,14 @@ jobs:
         run: bash scripts/test-template-features.sh
 
       - name: Check blob sizes
-        run: python3 scripts/check-blob-size.py --base origin/main --head HEAD
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD~1' }}
+        run: python3 scripts/check-blob-size.py --base "$BASE_SHA" --head HEAD
 
       - name: Check coupled files
-        run: bash scripts/check-coupled-files.sh origin/main HEAD
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD~1' }}
+        run: bash scripts/check-coupled-files.sh "$BASE_SHA" HEAD
 
       - name: ASCII hygiene
         run: bash scripts/run-ascii-check.sh
