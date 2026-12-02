@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Pin the container builder to Rust 1.97.1 and enforce parity with the repository toolchain.
 - Keep the configurable Compose env file optional so local and validation deployments do not require a host-specific file.
+- Code Mode generated body-only operations now accept direct object payloads (for example `sonarr.post_series({...})`) and correctly emit JSON request bodies with `Content-Type: application/json`.
 
 ### Changed
 
