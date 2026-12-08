@@ -137,10 +137,27 @@ fn render_service_namespaces(services: &[ConfiguredService]) -> String {
             ));
             for op in crate::openapi::operations_for(*kind, *api) {
                 let op_name = op.name;
-                out.push_str(&format!(
-                    "  [{op_name:?}]: (params) => callTool(\"op\", \
-                     {{ service: {name:?}, op: {op_name:?}, args: params || {{}} }}),\n"
-                ));
+                if op.has_body && op.parameters.is_empty() {
+                    // Body-only operations accept ergonomic payload calls
+                    // (`sonarr.post_series({...})`) by lifting the object into
+                    // `{ body: ... }`, while preserving explicit transport args.
+                    out.push_str(&format!(
+                        "  [{op_name:?}]: (params) => {{\n    \
+                           let args = params || {{}};\n    \
+                           if (params && typeof params === \"object\" && !Array.isArray(params) && Object.keys(params).length > 0) {{\n      \
+                             if (!Object.prototype.hasOwnProperty.call(params, \"body\") && !Object.prototype.hasOwnProperty.call(params, \"bodyBase64\") && !Object.prototype.hasOwnProperty.call(params, \"multipartFileBase64\") && !Object.prototype.hasOwnProperty.call(params, \"contentType\") && !Object.prototype.hasOwnProperty.call(params, \"responseContentType\")) {{\n        \
+                               args = {{ body: params }};\n      \
+                             }}\n    \
+                           }}\n    \
+                           return callTool(\"op\", {{ service: {name:?}, op: {op_name:?}, args }});\n  \
+                         }},\n"
+                    ));
+                } else {
+                    out.push_str(&format!(
+                        "  [{op_name:?}]: (params) => callTool(\"op\", \
+                         {{ service: {name:?}, op: {op_name:?}, args: params || {{}} }}),\n"
+                    ));
+                }
             }
         } else {
             for action in service_action_names(*kind) {

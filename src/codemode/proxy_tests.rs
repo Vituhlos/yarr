@@ -40,6 +40,8 @@ fn per_service_namespaces_bake_in_the_service() {
     assert!(pre.contains(r#"["service_status"]: (params) => callTool("service_status""#));
     assert!(pre.contains(r#"["get_series"]: (params) => callTool("op""#));
     assert!(pre.contains(r#"op: "get_series""#));
+    assert!(pre.contains(r#"["post_series"]: (params) => {"#));
+    assert!(pre.contains(r#"args = { body: params };"#));
     assert!(pre.contains(r#"service: "sonarr""#));
     assert!(pre.contains(r#"service: "radarr""#));
 }
