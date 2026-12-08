@@ -32,7 +32,7 @@ Roll back by pointing the deployment at the previous tag. The image labels carry
 
 ## Updating from upstream
 
-A weekly job opens an issue when upstream publishes a release. Then:
+The lightweight `Upstream Watch` workflow runs weekly and opens an issue when upstream publishes a release. It never starts CI or a Docker build. Then:
 
 1. `git fetch upstream --tags`, branch from `custom`, `git merge <release tag>`.
 2. Resolve conflicts, keeping the rules in `src/safety.rs`: every `DELETE` asks for confirmation.
@@ -43,7 +43,14 @@ A weekly job opens an issue when upstream publishes a release. Then:
 Changes meant for upstream live in `upstream/*` branches based on upstream `main`, one topic each; test one
 with `gh workflow run fork.yml --repo <owner>/yarr -f ref=<branch>`. Nothing is sent upstream without a decision.
 
-Upstream workflows are disabled in the repository settings. After a merge, disable any new ones.
+### Fork workflow policy
+
+- `Fork CI`: code changes in ready pull requests to `custom`, pushes to `custom`, release tags, or manual dispatch. Docs-only changes do not start CI. Superseded branch/PR runs are cancelled. Draft PRs skip expensive jobs until ready for review.
+- `Sonarr compatibility`: Sonarr specs, shared Rust code and build dependencies, or explicit manual dispatch. Clearly unrelated service modules are excluded. Both Sonarr versions remain covered.
+- `Upstream Watch`: weekly release check or manual dispatch, no compilation.
+- Docker builds run only for `fork-*` tag pushes or explicit `build_image` manual dispatch. For a manual build, select the desired workflow branch and leave the test-only `ref` input empty. Manual builds smoke-test locally on the runner and do not publish; release tag pushes publish only after tests and audit succeed.
+
+Upstream workflows are disabled in the repository settings. After a merge, disable any new ones. If branch protection requires a skipped workflow on a docs-only PR, review the required checks rather than bypassing protection.
 GitHub pauses scheduled workflows after 60 days without repository activity.
 
 ## Commit identity

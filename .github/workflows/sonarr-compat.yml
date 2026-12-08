@@ -5,17 +5,64 @@ name: Sonarr compatibility
 on:
   push:
     branches: [custom]
-    paths: [.github/workflows/sonarr-compat.yml, "tests/compat/sonarr/**", "specs/sonarr*", "src/**", Cargo.lock]
+    paths:
+      - ".github/workflows/sonarr-compat.yml"
+      - "tests/compat/sonarr/**"
+      - "specs/sonarr*"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".cargo/**"
+      - "xtask/**"
+      - "src/**"
+      - "!src/app/stats*"
+      - "!src/app/subtitles*"
+      - "!src/app/trace*"
+      - "!src/models/tautulli*"
+      - "!src/models/bazarr*"
+      - "!src/models/tracearr*"
+      - "!src/openapi/generated/jellyfin.rs"
+      - "!src/openapi/generated/overseerr.rs"
+      - "!src/openapi/generated/plex.rs"
+      - "!src/openapi/generated/prowlarr.rs"
+      - "!src/openapi/generated/radarr.rs"
   pull_request:
-    paths: [.github/workflows/sonarr-compat.yml, "tests/compat/sonarr/**", "specs/sonarr*", "src/**", Cargo.lock]
+    branches: [custom]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - ".github/workflows/sonarr-compat.yml"
+      - "tests/compat/sonarr/**"
+      - "specs/sonarr*"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".cargo/**"
+      - "xtask/**"
+      - "src/**"
+      - "!src/app/stats*"
+      - "!src/app/subtitles*"
+      - "!src/app/trace*"
+      - "!src/models/tautulli*"
+      - "!src/models/bazarr*"
+      - "!src/models/tracearr*"
+      - "!src/openapi/generated/jellyfin.rs"
+      - "!src/openapi/generated/overseerr.rs"
+      - "!src/openapi/generated/plex.rs"
+      - "!src/openapi/generated/prowlarr.rs"
+      - "!src/openapi/generated/radarr.rs"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
 jobs:
   compat:
     name: Sonarr 4 and 5
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

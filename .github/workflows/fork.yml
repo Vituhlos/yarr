@@ -1,21 +1,31 @@
-# The only workflow this fork runs. The upstream workflows are disabled in the
-# repository settings (they need upstream runners and publish upstream packages).
+# Fork checks on changes; build/publish only on release tags or explicit build requests.
+# Keep inherited upstream workflows disabled.
 name: Fork CI
 
 on:
   push:
     branches: [custom]
     tags: ["fork-*"]
+    paths-ignore: ["**/*.md", "docs/**"]
   pull_request:
     branches: [custom]
-  schedule:
-    - cron: "23 5 * * 1"
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ["**/*.md", "docs/**"]
   workflow_dispatch:
     inputs:
       ref:
         description: Branch to test only (for example upstream/jellyfin-plugins)
         required: false
         type: string
+      build_image:
+        description: Build and smoke-test the selected workflow ref (never publish on manual runs)
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.ref || 'selected' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch') }}
 
 permissions:
   contents: read
@@ -27,12 +37,18 @@ env:
 jobs:
   test:
     name: fmt, clippy, test
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           ref: ${{ inputs.ref || github.sha }}
+      - name: Validate manual build inputs
+        if: github.event_name == 'workflow_dispatch' && inputs.build_image && inputs.ref != ''
+        run: |
+          echo '::error::Select the branch or tag in Run workflow and leave ref empty for a manual image build.'
+          exit 1
       - name: Install the toolchain pinned in rust-toolchain.toml
         run: rustup show active-toolchain || rustup toolchain install
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -50,6 +66,7 @@ jobs:
 
   audit:
     name: dependency audit
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -67,7 +84,7 @@ jobs:
   image:
     name: linux/amd64 image
     needs: [test, audit]
-    if: ${{ !inputs.ref }}
+    if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/fork-')) || (github.event_name == 'workflow_dispatch' && inputs.build_image && !inputs.ref) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -94,14 +111,14 @@ jobs:
       - name: Smoke test the image
         run: bash .github/fork-smoke.sh yarr:candidate
       - name: Log in to GHCR
-        if: startsWith(github.ref, 'refs/tags/fork-')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/fork-')
         uses: docker/login-action@af1e73f918a031802d376d3c8bbc3fe56130a9b0 # v4.4.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish (tags only, never overwritten)
-        if: startsWith(github.ref, 'refs/tags/fork-')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/fork-')
         run: |
           set -euo pipefail
           tag="$IMAGE:$GITHUB_REF_NAME"
@@ -112,27 +129,3 @@ jobs:
           docker push "$tag"
           docker inspect --format '{{index .RepoDigests 0}}' "$tag" | tee -a "$GITHUB_STEP_SUMMARY"
 
-  upstream:
-    name: watch upstream releases
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-      - name: Open one issue per new upstream release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          latest=$(gh api repos/dinglebear-ai/yarr/releases/latest --jq .tag_name)
-          base=$(cat .github/upstream-base)
-          [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "unexpected tag"; exit 1; }
-          [[ "$latest" == "$base" ]] && { echo "up to date ($base)"; exit 0; }
-          title="Upstream release $latest"
-          if gh issue list -R "$GITHUB_REPOSITORY" --state all --search "$title in:title" --json title --jq '.[].title' | grep -qxF "$title"; then
-            echo "issue already exists"; exit 0
-          fi
-          gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "Upstream released $latest, this fork is based on $base. Follow the update steps in FORK.md. Nothing is deployed automatically."
